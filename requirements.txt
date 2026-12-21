@@ -23,3 +23,6 @@ pypdf>=4.0.0
 # pytesseract>=0.3.10
 # Pillow>=10.0.0
 # google-genai>=0.1.0
+gunicorn>=22.0.0
+python-dotenv>=1.0.0
+simple-websocket>=1.0.0

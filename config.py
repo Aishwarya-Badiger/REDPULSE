@@ -22,7 +22,11 @@ class Config:
     )
 
     if DB_SSL_CA and not _DATABASE_URI_OVERRIDE:
-        SQLALCHEMY_DATABASE_URI += f"?ssl_ca={DB_SSL_CA}"
+        SQLALCHEMY_DATABASE_URI += (
+            f"?ssl_ca={DB_SSL_CA}"
+            "&ssl_verify_cert=true"
+            "&ssl_verify_identity=true"
+        )
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
@@ -51,6 +55,20 @@ class Config:
         or os.environ.get("JWT_SECRET_KEY")
         or "redpulse_jwt_token_signing_key_security_standard_32bytes_min_sha256"
     )
+
+    # Require explicitly supplied secrets in production.
+    if os.environ.get("REDPULSE_ENV", "").lower() == "production":
+        required_secrets = (
+            "REDPULSE_SECRET_KEY",
+            "REDPULSE_JWT_SECRET_KEY",
+        )
+
+        for secret_name in required_secrets:
+            secret_value = os.environ.get(secret_name, "")
+            if len(secret_value.encode("utf-8")) < 32:
+                raise RuntimeError(
+                    f"{secret_name} must contain at least 32 bytes in production."
+                )
 
     # Twilio SMS & Voice Configuration
     TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID")
