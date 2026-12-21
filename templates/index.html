@@ -1,0 +1,2763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Early Theme Init Script to Eliminate FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('redpulse_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#881337">
+  <title>REDPULSE &#8212; AI-Powered Emergency Blood Donation & Allocation Network</title>
+  <meta name="description" content="REDPULSE connects critical blood emergencies with biologically compatible, available donors in real time. Powered by AI matching, geospatial dispatch, and 90-day donor protection.">
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Three.js for Interactive 3D Cardiac Anatomy -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & CSS VARIABLES
+       ========================================================= */
+    :root {
+      --bg: #07090e;
+      --bg-surface: #0e111a;
+      --bg-surface-elevated: #151926;
+      --bg-glass: rgba(14, 17, 26, 0.72);
+      --bg-glass-card: rgba(19, 24, 38, 0.6);
+      
+      --crimson-50: #fff1f2;
+      --crimson-100: #ffe4e6;
+      --crimson-400: #fb7185;
+      --crimson-500: #f43f5e;
+      --crimson-600: #e11d48;
+      --crimson-700: #be123c;
+      --crimson-800: #9f1239;
+      --crimson-900: #881337;
+      --crimson-950: #4c0519;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-crimson: rgba(225, 29, 72, 0.35);
+      --border-glow: rgba(225, 29, 72, 0.6);
+
+      --glow-crimson: 0 0 28px rgba(225, 29, 72, 0.45);
+      --glow-subtle: 0 4px 24px rgba(0, 0, 0, 0.5);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+
+      --transition-smooth: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* Ambient Background Mesh */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(190, 18, 60, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 15% 55%, rgba(136, 19, 55, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 70% 85%, rgba(225, 29, 72, 0.08) 0%, transparent 40%),
+        #07090e;
+    }
+
+    .container {
+      width: min(1240px, 92%);
+      margin-inline: auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* =========================================================
+       NAVIGATION BAR
+       ========================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-subtle);
+      transition: var(--transition-smooth);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 74px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--crimson-600), var(--crimson-900));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .brand-icon-box svg {
+      width: 22px;
+      height: 22px;
+      fill: #fff;
+      animation: logoPulse 2.4s infinite ease-in-out;
+    }
+
+    @keyframes logoPulse {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.18); }
+      28% { transform: scale(1.04); }
+      42% { transform: scale(1.15); }
+      70% { transform: scale(1); }
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-link {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+      position: relative;
+      padding: 6px 2px;
+    }
+
+    .nav-link:hover, .nav-link:focus-visible {
+      color: #fff;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--crimson-500);
+      transition: width 0.25s ease;
+      border-radius: 2px;
+    }
+
+    .nav-link:hover::after {
+      width: 100%;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-login {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-login:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-cta-crimson {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--crimson-500), var(--crimson-700));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 22px;
+      border-radius: var(--radius-full);
+      box-shadow: 0 4px 20px rgba(225, 29, 72, 0.4);
+      transition: var(--transition-smooth);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-cta-crimson:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px rgba(225, 29, 72, 0.6);
+      background: linear-gradient(135deg, var(--crimson-400), var(--crimson-600));
+    }
+
+    /* Mobile Hamburger */
+    .mobile-menu-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      font-size: 20px;
+      place-items: center;
+    }
+
+    /* =========================================================
+       HERO SECTION WITH 3D CARDIAC ANATOMY
+       ========================================================= */
+    .hero {
+      position: relative;
+      min-height: calc(100vh - 74px);
+      display: flex;
+      align-items: center;
+      padding: 48px 0 64px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 36px;
+      width: 100%;
+    }
+
+    .hero-content {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      max-width: 650px;
+    }
+
+    .badge-pill {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: rgba(225, 29, 72, 0.12);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--crimson-400);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--crimson-500);
+      box-shadow: 0 0 8px var(--crimson-500);
+      animation: pulseGlow 1.8s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .hero-title {
+      font-size: clamp(38px, 5.2vw, 62px);
+      font-weight: 850;
+      line-height: 1.08;
+      letter-spacing: -1.5px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #ffffff 40%, var(--crimson-400) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      font-size: clamp(16px, 1.3vw, 18px);
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .hero-buttons {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .btn-hero-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--crimson-500), var(--crimson-700));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 16px 34px;
+      border-radius: var(--radius-full);
+      box-shadow: 0 6px 28px rgba(225, 29, 72, 0.45);
+      transition: var(--transition-smooth);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-hero-primary:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 10px 36px rgba(225, 29, 72, 0.65);
+      background: linear-gradient(135deg, var(--crimson-400), var(--crimson-600));
+    }
+
+    .btn-hero-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      padding: 16px 30px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-subtle);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-hero-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .hero-trust-bar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-top: 14px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .trust-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(225, 29, 72, 0.15);
+      color: var(--crimson-400);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* 3D Heart Canvas Container */
+
+    .ekg-line {
+      width: 48px;
+      height: 14px;
+    }
+
+    .ekg-path {
+      stroke: var(--crimson-500);
+      stroke-width: 2;
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: ekgPulse 2.2s linear infinite;
+    }
+
+    @keyframes ekgPulse {
+      0% { stroke-dashoffset: 60; }
+      50% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -60; }
+    }
+
+    /* Fallback Card if WebGL is disabled */
+    .heart-fallback {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(190, 18, 60, 0.25), transparent 70%);
+    }
+
+    .heart-fallback-svg {
+      width: 140px;
+      height: 140px;
+      fill: var(--crimson-600);
+      filter: drop-shadow(0 0 24px rgba(225, 29, 72, 0.6));
+      animation: fallbackBeat 1.8s infinite ease-in-out;
+    }
+
+    @keyframes fallbackBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.15); }
+      28% { transform: scale(1.05); }
+      42% { transform: scale(1.12); }
+      70% { transform: scale(1); }
+    }
+
+    /* =========================================================
+       SECTION A: IMPACT & LIVE DATABASE STATS
+       ========================================================= */
+    .stats-section {
+      padding: 40px 0;
+      position: relative;
+    }
+
+    .stats-card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .stat-card {
+      background: var(--bg-glass-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: var(--transition-smooth);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--crimson-500), transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(225, 29, 72, 0.3);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .stat-card:hover::before {
+      opacity: 1;
+    }
+
+    .stat-number {
+      font-size: clamp(32px, 3.2vw, 44px);
+      font-weight: 850;
+      letter-spacing: -1px;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .stat-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-subtext {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* =========================================================
+       SECTION B: HOW REDPULSE WORKS
+       ========================================================= */
+    .section-wrap {
+      padding: 96px 0;
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 56px;
+    }
+
+    .section-pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--crimson-400);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 3.6vw, 42px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.15;
+    }
+
+    .section-desc {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-top: 14px;
+    }
+
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+    }
+
+    .workflow-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: var(--transition-smooth);
+      position: relative;
+    }
+
+    .workflow-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(225, 29, 72, 0.4);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .step-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--crimson-500);
+      background: rgba(225, 29, 72, 0.1);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(225, 29, 72, 0.25);
+    }
+
+    .workflow-card h3 {
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.3px;
+    }
+
+    .workflow-card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* =========================================================
+       SECTION C: BLOOD COMPATIBILITY EXPLORER
+       ========================================================= */
+    .compat-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 40px 36px;
+      box-shadow: var(--glow-subtle);
+    }
+
+    .blood-selector-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+
+    .blood-pill-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      transition: var(--transition-smooth);
+    }
+
+    .blood-pill-btn:hover {
+      border-color: var(--crimson-500);
+      background: rgba(225, 29, 72, 0.15);
+    }
+
+    .blood-pill-btn.active {
+      background: linear-gradient(135deg, var(--crimson-500), var(--crimson-700));
+      border-color: #fff;
+      box-shadow: 0 4px 18px rgba(225, 29, 72, 0.6);
+      transform: scale(1.08);
+    }
+
+    .compat-results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .compat-result-card {
+      background: rgba(7, 9, 14, 0.6);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+    }
+
+    .compat-result-card h4 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .compat-blood-tags {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .compat-tag {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .tag-give {
+      background: rgba(225, 29, 72, 0.16);
+      color: var(--crimson-400);
+      border: 1px solid rgba(225, 29, 72, 0.4);
+    }
+
+    .tag-receive {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .compat-disclaimer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin-inline: auto;
+    }
+
+    /* =========================================================
+       SECTION D: EMERGENCY CALL TO ACTION BANNER
+       ========================================================= */
+    .emergency-banner {
+      background: linear-gradient(135deg, rgba(190, 18, 60, 0.35) 0%, rgba(136, 19, 55, 0.6) 100%), var(--bg-surface);
+      border: 1px solid rgba(225, 29, 72, 0.45);
+      border-radius: var(--radius-lg);
+      padding: 56px 44px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 48px rgba(225, 29, 72, 0.25);
+    }
+
+    .emergency-banner h2 {
+      font-size: clamp(26px, 3.4vw, 38px);
+      font-weight: 850;
+      letter-spacing: -0.8px;
+      margin-bottom: 14px;
+    }
+
+    .emergency-banner p {
+      font-size: 16px;
+      color: var(--crimson-100);
+      max-width: 620px;
+      margin: 0 auto 32px;
+    }
+
+    .banner-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================
+       SECTION E: TRUST & CLINICAL SAFETY
+       ========================================================= */
+    .trust-section-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .trust-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .trust-card-icon {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    .trust-card h3 {
+      font-size: 17px;
+      font-weight: 750;
+    }
+
+    .trust-card p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* =========================================================
+       FOOTER
+       ========================================================= */
+    .footer {
+      border-top: 1px solid var(--border-subtle);
+      background: #050609;
+      padding: 64px 0 32px;
+      margin-top: 64px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 48px;
+    }
+
+    .footer-brand p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 14px;
+      max-width: 340px;
+    }
+
+    .footer-col h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 16px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer-col a {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      transition: color 0.2s;
+    }
+
+    .footer-col a:hover {
+      color: var(--crimson-400);
+    }
+
+    .footer-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 28px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .system-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #34d399;
+    }
+
+    .status-beacon {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* =========================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================= */
+    @media (max-width: 1024px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .hero-content {
+        max-width: 100%;
+        align-items: center;
+      }
+      .badge-pill {
+        align-self: center;
+      }
+      .hero-buttons {
+        justify-content: center;
+      }
+      .hero-trust-bar {
+        justify-content: center;
+      }
+      .stats-card-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .workflow-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .trust-section-grid {
+        grid-template-columns: 1fr;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links, .btn-login {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: grid;
+      }
+      .stats-card-grid {
+        grid-template-columns: 1fr;
+      }
+      .workflow-grid {
+        grid-template-columns: 1fr;
+      }
+      .compat-results-grid {
+        grid-template-columns: 1fr;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+      .emergency-banner {
+        padding: 40px 24px;
+      }
+    }
+
+    /* Accessibility: Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  
+    /* =========================================================
+       REDPULSE HOMEPAGE VISUAL ENHANCEMENT
+       Theme-aware design — preserves existing functionality
+       ========================================================= */
+
+    :root {
+      --rp-accent: #e11d48;
+      --rp-accent-hover: #be123c;
+      --rp-radius: 20px;
+      --rp-transition: 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    [data-theme="light"] {
+      --rp-page: #f0f7ff;
+      --rp-surface: #ffffff;
+      --rp-elevated: #f8fafc;
+      --rp-text: #172554;
+      --rp-secondary: #475569;
+      --rp-muted: #64748b;
+      --rp-border: #d7e3f4;
+      --rp-shadow: 0 12px 35px rgba(30, 64, 175, 0.08);
+      --rp-glass: rgba(255, 255, 255, 0.91);
+      --rp-soft-accent: rgba(225, 29, 72, 0.07);
+
+      /* Map original homepage variables to the light theme */
+      --bg: var(--rp-page);
+      --bg-surface: var(--rp-surface);
+      --bg-surface-elevated: var(--rp-elevated);
+      --bg-glass: var(--rp-glass);
+      --bg-glass-card: rgba(255, 255, 255, 0.96);
+      --text-primary: var(--rp-text);
+      --text-secondary: var(--rp-secondary);
+      --text-muted: var(--rp-muted);
+      --border-subtle: var(--rp-border);
+    }
+
+    [data-theme="dark"] {
+      --rp-page: #0b1220;
+      --rp-surface: #111c2e;
+      --rp-elevated: #16243c;
+      --rp-text: #f1f5f9;
+      --rp-secondary: #cbd5e1;
+      --rp-muted: #94a3b8;
+      --rp-border: #334155;
+      --rp-shadow: 0 14px 38px rgba(0, 0, 0, 0.3);
+      --rp-glass: rgba(17, 28, 46, 0.91);
+      --rp-soft-accent: rgba(225, 29, 72, 0.13);
+    }
+
+    body {
+      color: var(--rp-text);
+      background: var(--rp-page);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .ambient-bg {
+      background:
+        radial-gradient(circle at 85% 12%, rgba(225, 29, 72, 0.10), transparent 36%),
+        radial-gradient(circle at 8% 48%, rgba(37, 99, 235, 0.09), transparent 38%),
+        radial-gradient(circle at 75% 85%, rgba(20, 184, 166, 0.06), transparent 34%),
+        var(--rp-page);
+      transition: background var(--rp-transition);
+    }
+
+    .container {
+      width: min(1280px, 91%);
+    }
+
+    /* Navigation */
+
+    .navbar {
+      background: var(--rp-glass);
+      border-bottom: 1px solid var(--rp-border);
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.035);
+    }
+
+    .nav-inner {
+      min-height: 76px;
+    }
+
+    .brand-logo {
+      color: var(--rp-text);
+      letter-spacing: -0.8px;
+    }
+
+    .brand-icon-box {
+      border-radius: 13px;
+      background: linear-gradient(140deg, #f43f5e, #9f1239);
+      box-shadow: 0 7px 20px rgba(225, 29, 72, 0.24);
+    }
+
+    .nav-link {
+      color: var(--rp-secondary);
+      font-size: 13.5px;
+    }
+
+    .nav-link:hover,
+    .nav-link:focus-visible {
+      color: var(--rp-accent);
+    }
+
+    .nav-link::after {
+      background: var(--rp-accent);
+    }
+
+    .btn-login {
+      color: var(--rp-text);
+      border-color: var(--rp-border);
+      border-radius: 10px;
+    }
+
+    .btn-login:hover {
+      background: var(--rp-soft-accent);
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-cta-crimson {
+      padding: 11px 22px;
+      border-radius: 12px;
+      box-shadow: 0 7px 20px rgba(225, 29, 72, 0.20);
+    }
+
+    .mobile-menu-btn {
+      color: var(--rp-text);
+      border-color: var(--rp-border);
+    }
+
+    /* Hero */
+
+    .hero {
+      min-height: 660px;
+      padding: 76px 0 86px;
+    }
+
+    .hero-grid {
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 54px;
+    }
+
+    .hero-content {
+      gap: 25px;
+    }
+
+    .badge-pill {
+      background: var(--rp-soft-accent);
+      border-color: rgba(225, 29, 72, 0.24);
+      color: var(--rp-accent);
+    }
+
+    .hero-title {
+      color: var(--rp-text);
+      font-size: clamp(39px, 5vw, 65px);
+      letter-spacing: -2.2px;
+      line-height: 1.12;
+    }
+
+    .gradient-text {
+      background: linear-gradient(115deg, #e11d48 5%, #f43f5e 55%, #fb7185 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      color: var(--rp-secondary);
+      max-width: 620px;
+      line-height: 1.85;
+    }
+
+    .btn-hero-primary {
+      border-radius: 13px;
+      padding: 16px 27px;
+      box-shadow: 0 9px 24px rgba(225, 29, 72, 0.22);
+    }
+
+    .btn-hero-secondary {
+      background: var(--rp-surface);
+      color: var(--rp-text);
+      border-color: var(--rp-border);
+      border-radius: 13px;
+      padding: 16px 27px;
+    }
+
+    .btn-hero-secondary:hover {
+      background: var(--rp-elevated);
+      border-color: rgba(225, 29, 72, 0.35);
+    }
+
+    .hero-trust-bar {
+      border-color: var(--rp-border);
+    }
+
+    .trust-item {
+      color: var(--rp-secondary);
+    }
+
+    .trust-icon {
+      background: var(--rp-soft-accent);
+      color: var(--rp-accent);
+    }
+
+    /* Hero chatbot — preserve existing chatbot selectors */
+
+    #redpulse-hero-chatbot {
+      min-width: 0;
+      filter: drop-shadow(0 18px 38px rgba(15, 23, 42, 0.09));
+    }
+
+    /* Statistics */
+
+    .stats-section {
+      padding: 25px 0 55px;
+    }
+
+    .stats-card-grid {
+      gap: 22px;
+    }
+
+    .stat-card {
+      background: var(--rp-surface);
+      border: 1px solid var(--rp-border);
+      border-radius: 18px;
+      padding: 30px 26px;
+      box-shadow: var(--rp-shadow);
+    }
+
+    .stat-card:hover {
+      border-color: rgba(225, 29, 72, 0.38);
+      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.10);
+    }
+
+    .stat-number {
+      color: var(--rp-accent);
+      font-size: clamp(32px, 3.2vw, 43px);
+    }
+
+    .stat-label {
+      color: var(--rp-text);
+    }
+
+    .stat-subtext {
+      color: var(--rp-muted);
+    }
+
+    /* Section headings */
+
+    .section-wrap {
+      padding: 88px 0;
+    }
+
+    .section-header {
+      margin-bottom: 48px;
+    }
+
+    .section-pill {
+      color: var(--rp-accent);
+      letter-spacing: 1.5px;
+    }
+
+    .section-title {
+      color: var(--rp-text);
+      letter-spacing: -1.4px;
+    }
+
+    .section-desc {
+      color: var(--rp-secondary);
+      line-height: 1.8;
+    }
+
+    /* Workflow cards */
+
+    .workflow-grid {
+      gap: 22px;
+    }
+
+    .workflow-card {
+      background: var(--rp-surface);
+      border: 1px solid var(--rp-border);
+      border-radius: 19px;
+      padding: 30px 25px;
+      box-shadow: var(--rp-shadow);
+    }
+
+    .workflow-card:hover {
+      transform: translateY(-7px);
+      border-color: rgba(225, 29, 72, 0.38);
+      box-shadow: 0 18px 35px rgba(15, 23, 42, 0.11);
+    }
+
+    .step-number {
+      color: var(--rp-accent);
+      background: var(--rp-soft-accent);
+      border-color: rgba(225, 29, 72, 0.22);
+    }
+
+    .workflow-card h3 {
+      color: var(--rp-text);
+    }
+
+    .workflow-card p {
+      color: var(--rp-secondary);
+    }
+
+    /* Blood compatibility explorer */
+
+    .compat-box {
+      background: var(--rp-surface);
+      border: 1px solid var(--rp-border);
+      border-radius: 24px;
+      padding: 42px;
+      box-shadow: var(--rp-shadow);
+    }
+
+    .blood-pill-btn {
+      background: var(--rp-elevated);
+      border-color: var(--rp-border);
+      color: var(--rp-text);
+      border-radius: 15px;
+    }
+
+    .blood-pill-btn:hover {
+      border-color: var(--rp-accent);
+      color: var(--rp-accent);
+    }
+
+    .blood-pill-btn.active {
+      color: #fff;
+      background: linear-gradient(135deg, #f43f5e, #be123c);
+      border-color: #fb7185;
+    }
+
+    .compat-result-card {
+      background: var(--rp-elevated);
+      border-color: var(--rp-border);
+      border-radius: 16px;
+    }
+
+    .compat-result-card h4 {
+      color: var(--rp-secondary);
+    }
+
+    .compat-disclaimer {
+      color: var(--rp-muted);
+      line-height: 1.8;
+    }
+
+    /* Emergency banner */
+
+    .emergency-banner {
+      border-radius: 24px;
+      padding: 65px 35px;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255,255,255,0.12), transparent 38%),
+        linear-gradient(130deg, #9f1239, #be123c 52%, #e11d48);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      box-shadow: 0 18px 45px rgba(159, 18, 57, 0.20);
+    }
+
+    .emergency-banner h2 {
+      color: #fff;
+    }
+
+    .emergency-banner p {
+      color: #ffe4e6;
+      line-height: 1.8;
+    }
+
+    .emergency-banner .btn-hero-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .emergency-banner .btn-hero-secondary:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Trust cards */
+
+    .trust-card {
+      background: var(--rp-surface);
+      border: 1px solid var(--rp-border);
+      border-radius: 19px;
+      padding: 30px 26px;
+      box-shadow: var(--rp-shadow);
+      transition: var(--rp-transition);
+    }
+
+    .trust-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(225, 29, 72, 0.32);
+    }
+
+    .trust-card h3 {
+      color: var(--rp-text);
+    }
+
+    .trust-card p {
+      color: var(--rp-secondary);
+      line-height: 1.8;
+    }
+
+    /* Dynamic leaderboard and camp content */
+
+    #leaderboardGrid > div,
+    #campsGrid > div {
+      background: var(--rp-surface) !important;
+      border: 1px solid var(--rp-border) !important;
+      border-radius: 18px !important;
+      box-shadow: var(--rp-shadow);
+      transition: var(--rp-transition);
+    }
+
+    #leaderboardGrid > div:hover,
+    #campsGrid > div:hover {
+      transform: translateY(-4px);
+      border-color: rgba(225, 29, 72, 0.35) !important;
+    }
+
+    #leaderboardGrid h3,
+    #campsGrid h3 {
+      color: var(--rp-text) !important;
+    }
+
+    #leaderboardGrid div,
+    #campsGrid div {
+      color: var(--rp-secondary);
+    }
+
+    /* Footer */
+
+    .footer {
+      background: var(--rp-surface);
+      border-top: 1px solid var(--rp-border);
+      padding-top: 65px;
+    }
+
+    .footer-brand .brand-logo,
+    .footer-col h4 {
+      color: var(--rp-text);
+    }
+
+    .footer-brand p,
+    .footer-col a {
+      color: var(--rp-secondary);
+    }
+
+    .footer-col a:hover {
+      color: var(--rp-accent);
+    }
+
+    .footer-bottom {
+      border-color: var(--rp-border);
+      color: var(--rp-muted);
+    }
+
+    /* Mobile navigation opened by existing JavaScript */
+
+    @media (max-width: 768px) {
+      .nav-inner {
+        height: 68px;
+      }
+
+      .nav-links[style*="position: absolute"] {
+        background: var(--rp-surface) !important;
+        border-bottom: 1px solid var(--rp-border) !important;
+        box-shadow: var(--rp-shadow);
+        z-index: 110;
+      }
+
+      .nav-links[style*="position: absolute"] .nav-link {
+        color: var(--rp-text);
+        padding: 10px 4px;
+      }
+
+      .hero {
+        min-height: auto;
+        padding: 55px 0 65px;
+      }
+
+      .hero-grid {
+        gap: 38px;
+      }
+
+      .hero-title {
+        font-size: clamp(36px, 9vw, 52px);
+      }
+
+      .hero-desc {
+        font-size: 15px;
+      }
+
+      .hero-trust-bar {
+        gap: 15px;
+      }
+
+      .stats-section {
+        padding: 15px 0 35px;
+      }
+
+      .section-wrap {
+        padding: 65px 0;
+      }
+
+      .compat-box {
+        padding: 25px 17px;
+      }
+
+      .blood-pill-btn {
+        width: 53px;
+        height: 53px;
+        font-size: 16px;
+      }
+
+      .emergency-banner {
+        padding: 42px 20px;
+      }
+
+      .footer {
+        margin-top: 30px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .container {
+        width: 92%;
+      }
+
+      .brand-logo {
+        font-size: 18px;
+      }
+
+      .nav-actions {
+        gap: 8px;
+      }
+
+      .nav-actions .btn-cta-crimson {
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+
+      .theme-toggle-btn {
+        padding: 8px;
+      }
+
+      .theme-toggle-btn .theme-label {
+        display: none;
+      }
+
+      .hero-buttons,
+      .banner-actions {
+        width: 100%;
+      }
+
+      .hero-buttons a,
+      .banner-actions a {
+        justify-content: center;
+        width: 100%;
+      }
+
+      .compat-results-grid {
+        gap: 14px;
+      }
+    }
+
+    /* Keyboard accessibility */
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid rgba(225, 29, 72, 0.55);
+      outline-offset: 3px;
+    }
+
+    /* Respect operating-system motion preferences */
+
+    @media (prefers-reduced-motion: reduce) {
+      .stat-card,
+      .workflow-card,
+      .trust-card,
+      #leaderboardGrid > div,
+      #campsGrid > div {
+        transition: none !important;
+      }
+    }
+
+    /* END REDPULSE HOMEPAGE VISUAL ENHANCEMENT */
+
+    /* =========================================================
+       REDPULSE FULL WIDTH AND RESPONSIVE LAYOUT
+       Desktop | Laptop | Tablet | Mobile
+       ========================================================= */
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    /* LARGE DESKTOP SCREENS */
+    @media (min-width: 1201px) {
+
+      .container {
+        width: calc(100% - clamp(32px, 3vw, 64px));
+        max-width: 1900px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .hero {
+        width: 100%;
+      }
+
+      .hero-grid {
+        grid-template-columns:
+          minmax(0, 1.08fr)
+          minmax(0, 0.92fr);
+        gap: clamp(40px, 4vw, 80px);
+        align-items: center;
+      }
+
+      .hero-grid > *,
+      .hero-content,
+      .section-wrap,
+      .stats-card-grid,
+      .workflow-grid,
+      .trust-section-grid {
+        min-width: 0;
+      }
+
+      .section-wrap {
+        width: 100%;
+      }
+
+      .hero-title {
+        font-size: clamp(48px, 4.2vw, 72px);
+        line-height: 1.08;
+      }
+
+      .hero-desc {
+        max-width: 680px;
+      }
+
+      .stats-card-grid,
+      .workflow-grid {
+        width: 100%;
+      }
+    }
+
+    /* LAPTOP AND TABLET */
+    @media (min-width: 769px) and (max-width: 1200px) {
+
+      .container {
+        width: calc(100% - 48px);
+        max-width: 1100px;
+      }
+
+      .hero-grid {
+        min-width: 0;
+      }
+
+      .hero-grid > *,
+      .workflow-card,
+      .stat-card,
+      .trust-card {
+        min-width: 0;
+      }
+
+      .hero-title {
+        font-size: clamp(42px, 5vw, 60px);
+      }
+
+      .stats-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .workflow-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* MOBILE DEVICES */
+    @media (max-width: 768px) {
+
+      .container {
+        width: calc(100% - 32px);
+        max-width: none;
+      }
+
+      .nav-inner {
+        width: 100%;
+        min-width: 0;
+        gap: 8px;
+      }
+
+      .brand-logo {
+        min-width: 0;
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .hero {
+        width: 100%;
+        min-height: auto;
+        padding: 44px 0 52px;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+        width: 100%;
+      }
+
+      .hero-grid > *,
+      .hero-content,
+      .section-wrap,
+      .workflow-card,
+      .stat-card,
+      .trust-card {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .hero-content {
+        align-items: center;
+        text-align: center;
+      }
+
+      .hero-title {
+        font-size: clamp(32px, 8vw, 46px);
+        line-height: 1.12;
+        overflow-wrap: anywhere;
+      }
+
+      .hero-desc {
+        max-width: 100%;
+        font-size: 15px;
+        line-height: 1.7;
+      }
+
+      .hero-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        gap: 12px;
+      }
+
+      .hero-buttons a {
+        min-height: 46px;
+      }
+
+      .hero-trust-bar {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .stats-card-grid,
+      .workflow-grid,
+      .compat-results-grid,
+      .trust-section-grid,
+      .footer-grid {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+      }
+
+      .stat-card,
+      .workflow-card,
+      .trust-card {
+        width: 100%;
+      }
+
+      .section-wrap {
+        padding: 48px 0;
+      }
+
+      .emergency-banner {
+        width: 100%;
+        max-width: 100%;
+        padding: 34px 20px;
+      }
+
+      .banner-actions {
+        flex-wrap: wrap;
+      }
+
+      .banner-actions a {
+        min-height: 46px;
+      }
+
+      .compat-box {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+      }
+
+      .footer {
+        width: 100%;
+      }
+
+      img,
+      video,
+      canvas,
+      svg {
+        max-width: 100%;
+      }
+
+      input,
+      select,
+      textarea {
+        max-width: 100%;
+      }
+
+      a,
+      button {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button,
+      .btn-cta-crimson,
+      .btn-login,
+      .mobile-menu-btn {
+        min-height: 44px;
+      }
+    }
+
+    /* SMALL MOBILE SCREENS */
+    @media (max-width: 420px) {
+
+      .container {
+        width: calc(100% - 24px);
+      }
+
+      .nav-inner {
+        height: 64px;
+      }
+
+      .brand-logo {
+        font-size: 16px;
+        gap: 7px;
+      }
+
+      .brand-icon-box {
+        width: 34px;
+        height: 34px;
+      }
+
+      .nav-actions {
+        gap: 5px;
+      }
+
+      .nav-actions .btn-cta-crimson {
+        padding: 8px 10px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .mobile-menu-btn {
+        padding: 7px;
+      }
+
+      .hero-title {
+        font-size: clamp(29px, 9vw, 36px);
+      }
+
+      .hero-buttons,
+      .banner-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .hero-buttons a,
+      .banner-actions a {
+        width: 100%;
+      }
+
+      .blood-pill-btn {
+        width: 46px;
+        height: 46px;
+      }
+
+      .compat-box {
+        padding: 20px 12px;
+      }
+
+      .section-wrap {
+        padding: 40px 0;
+      }
+
+      .emergency-banner {
+        padding: 28px 16px;
+      }
+    }
+
+    /* Prevent grid and text overflow */
+    .stats-card-grid > *,
+    .workflow-grid > *,
+    .trust-section-grid > *,
+    .footer-grid > *,
+    #leaderboardGrid > *,
+    #campsGrid > * {
+      min-width: 0;
+    }
+
+    /* Keyboard and touch accessibility */
+    a:focus-visible,
+    button:focus-visible {
+      outline-offset: 4px;
+    }
+
+    /* END REDPULSE FULL WIDTH AND RESPONSIVE LAYOUT */
+
+
+    /* =========================================================
+       REDPULSE PREMIUM SCROLL ANIMATIONS
+       ========================================================= */
+
+    #rp-scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      z-index: 999999;
+      pointer-events: none;
+      background: transparent;
+    }
+
+    #rp-scroll-progress span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform: scaleX(0);
+      transform-origin: left center;
+      background: linear-gradient(90deg, #e11d48, #fb7185, #60a5fa);
+      box-shadow: 0 0 12px rgba(225, 29, 72, 0.55);
+    }
+
+    html.rp-motion-ready [data-rp-reveal] {
+      opacity: 0;
+      transform: translate3d(0, 34px, 0);
+      transition:
+        opacity 750ms cubic-bezier(.2,.7,.2,1),
+        transform 750ms cubic-bezier(.2,.7,.2,1);
+      will-change: opacity, transform;
+    }
+
+    html.rp-motion-ready [data-rp-reveal].rp-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .nav-inner.rp-scrolled {
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    @keyframes rpHeroEnter {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero .hero-content {
+        animation: rpHeroEnter 950ms cubic-bezier(.2,.7,.2,1) both;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html.rp-motion-ready [data-rp-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+
+      #rp-scroll-progress span {
+        transition: none !important;
+      }
+    }
+
+    /* END REDPULSE PREMIUM SCROLL ANIMATIONS */
+
+</style>
+</head>
+<body>
+
+  <!-- Ambient Light Wash -->
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       1. NAVIGATION BAR
+       ========================================================= -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand-logo" aria-label="REDPULSE Homepage">
+        <div class="brand-icon-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+        <span>REDPULSE</span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="/" class="nav-link">Home</a></li>
+          <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
+          <li><a href="#compatibility" class="nav-link">Compatibility</a></li>
+          <li><a href="#impact" class="nav-link">Impact</a></li>
+          <li><a href="/admin/login" class="nav-link">Admin Portal</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+        <a href="/login-page" class="btn-login">Sign In</a>
+        <a href="/login-page?next=/user-dashboard" class="btn-cta-crimson">
+          <span>Request Blood</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <button id="mobileMenuToggle" class="mobile-menu-btn" aria-label="Toggle mobile menu" aria-expanded="false">&#9776;</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         2. HERO SECTION WITH 3D ANATOMICAL HEART
+         ========================================================= -->
+    <section class="hero" id="hero">
+      <div class="container hero-grid">
+        
+        <!-- Left Hero Content -->
+        <div class="hero-content">
+          <div class="badge-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>AI-Powered Emergency Blood Network</span>
+          </div>
+
+          <h1 class="hero-title">
+            Every Second Counts.<br>
+            <span class="gradient-text">Every Drop Matters.</span>
+          </h1>
+
+          <p class="hero-desc">
+            REDPULSE coordinates life-saving emergency blood donations using biological compatibility intelligence, geospatial dispatch, and verified donor availability with guaranteed 90-day rest protection.
+          </p>
+
+          <div class="hero-buttons">
+            <a href="/login-page?next=/user-dashboard" class="btn-hero-primary" id="heroRequestBtn">
+              <span>Request Blood Now</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="/login-page?next=/donor-dashboard" class="btn-hero-secondary" id="heroDonorBtn">
+              <span>Become a Donor</span>
+            </a>
+          </div>
+
+          <!-- Trust Indicators -->
+          <div class="hero-trust-bar">
+            <div class="trust-item">
+              <span class="trust-icon">&#10003;</span>
+              <span>100% Biological ABO/Rh Verified</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon">&#9889;</span>
+              <span>Geospatial Proximity Dispatch</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon">&#128737;&#65039;</span>
+              <span>90-Day Medical Rest Protection</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- REDPULSE AI Assistant - Hero Chatbot -->
+        <div id="redpulse-hero-chatbot" class="rh-chatbot" data-rh-chatbot>
+          <section class="rh-panel" aria-label="REDPULSE AI Assistant">
+            <header class="rh-header">
+              <div class="rh-avatar" aria-hidden="true">RP</div>
+              <div class="rh-heading">
+                <strong>REDPULSE AI Assistant</strong>
+                <small>Here to help you navigate REDPULSE</small>
+              </div>
+              <span class="rh-online"><span></span> Online</span>
+            </header>
+
+            <div class="rh-welcome">
+              <strong>Hello! How can I help you today?</strong>
+              <p>Ask me about blood requests, donors, request tracking, blood groups, or using REDPULSE.</p>
+            </div>
+
+            <div class="rh-messages" aria-live="polite"></div>
+            <div class="rh-faqs"></div>
+
+            <div class="rh-composer">
+              <textarea class="rh-input" rows="2" maxlength="2000"
+                placeholder="Type your question here..." aria-label="Type your question"></textarea>
+              <button class="rh-send" type="button" aria-label="Send message">Send</button>
+            </div>
+            <div class="rh-note">For emergencies, contact a hospital or emergency service directly. Not a medical diagnosis service.</div>
+          </section>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. SECTION A: IMPACT & LIVE DATABASE STATS
+         ========================================================= -->
+    <section class="stats-section" id="impact" aria-label="Live System Statistics">
+      <div class="container">
+        <div class="stats-card-grid">
+          
+          <div class="stat-card">
+            <span class="stat-number" data-target="{{ stats.total_donors }}">{{ stats.total_donors }}</span>
+            <span class="stat-label">Registered Donors</span>
+            <span class="stat-subtext">Verified blood donors ready for dispatch</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-number" data-target="{{ stats.total_requests }}">{{ stats.total_requests }}</span>
+            <span class="stat-label">Blood Requests</span>
+            <span class="stat-subtext">Emergency calls matched & coordinated</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-number" data-target="{{ stats.fulfilled_requests }}">{{ stats.fulfilled_requests }}</span>
+            <span class="stat-label">Donations Completed</span>
+            <span class="stat-subtext">Confirmed successful clinical donations</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-number" data-target="{{ stats.total_hospitals }}">{{ stats.total_hospitals }}</span>
+            <span class="stat-label">Partner Facilities</span>
+            <span class="stat-subtext">Connected hospitals & blood banks</span>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. SECTION B: HOW REDPULSE WORKS
+         ========================================================= -->
+    <section class="section-wrap" id="how-it-works" aria-label="How REDPULSE Works">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-pill">Emergency Coordination Protocol</span>
+          <h2 class="section-title">Engineered for Critical Response Times</h2>
+          <p class="section-desc">When traumatic hemorrhage or emergency surgeries occur, REDPULSE replaces manual phone trees with an automated biological dispatch pipeline.</p>
+        </div>
+
+        <div class="workflow-grid">
+          
+          <div class="workflow-card">
+            <span class="step-number">01</span>
+            <h3>Submit Blood Request</h3>
+            <p>Hospitals or authenticated requesters broadcast units needed, ABO/Rh type, and hospital GPS coordinates instantly.</p>
+          </div>
+
+          <div class="workflow-card">
+            <span class="step-number">02</span>
+            <h3>Biological & Cooldown Filter</h3>
+            <p>Algorithm verifies compatibility and excludes donors currently in their mandatory 90-day medical rest period.</p>
+          </div>
+
+          <div class="workflow-card">
+            <span class="step-number">03</span>
+            <h3>Smart Alert Dispatch</h3>
+            <p>High-probability nearby donors receive automated Twilio SMS and real-time dashboard alerts without duplicate notifications.</p>
+          </div>
+
+          <div class="workflow-card">
+            <span class="step-number">04</span>
+            <h3>Secure Coordination</h3>
+            <p>Upon acceptance, secure coordination details are released. Confirmed completion activates donor cooldown automatically.</p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. SECTION C: BLOOD COMPATIBILITY EXPLORER
+         ========================================================= -->
+    <section class="section-wrap" id="compatibility" aria-label="Blood Group Compatibility Explorer">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-pill">Clinical Compatibility Intelligence</span>
+          <h2 class="section-title">Biological ABO/Rh Matrix</h2>
+          <p class="section-desc">Select any blood type to explore red blood cell donation compatibility. REDPULSE algorithmically prevents incompatible donor invitations.</p>
+        </div>
+
+        <div class="compat-box">
+          <div class="blood-selector-row" role="tablist" aria-label="Select Blood Group">
+            <button class="blood-pill-btn active" data-type="O-">O-</button>
+            <button class="blood-pill-btn" data-type="O+">O+</button>
+            <button class="blood-pill-btn" data-type="A-">A-</button>
+            <button class="blood-pill-btn" data-type="A+">A+</button>
+            <button class="blood-pill-btn" data-type="B-">B-</button>
+            <button class="blood-pill-btn" data-type="B+">B+</button>
+            <button class="blood-pill-btn" data-type="AB-">AB-</button>
+            <button class="blood-pill-btn" data-type="AB+">AB+</button>
+          </div>
+
+          <div class="compat-results-grid">
+            <div class="compat-result-card">
+              <h4>
+                <span>&#9650;</span>
+                <span id="giveTitle">Can Donate Red Cells To</span>
+              </h4>
+              <div class="compat-blood-tags" id="giveTags">
+                <!-- Dynamically populated via JavaScript -->
+              </div>
+            </div>
+
+            <div class="compat-result-card">
+              <h4>
+                <span>&#9660;</span>
+                <span id="receiveTitle">Can Receive Red Cells From</span>
+              </h4>
+              <div class="compat-blood-tags" id="receiveTags">
+                <!-- Dynamically populated via JavaScript -->
+              </div>
+            </div>
+          </div>
+
+          <p class="compat-disclaimer">
+            <strong>Clinical Safety Notice:</strong> Blood compatibility displayed refers to packed red blood cells (pRBC). In emergency trauma scenarios, universal donors (O negative) are prioritized. Actual transfusion clearance requires laboratory cross-matching by certified blood-bank pathologists.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. SECTION D: EMERGENCY CALL TO ACTION BANNER
+         ========================================================= -->
+    <section class="section-wrap" aria-label="Emergency Action Call">
+      <div class="container">
+        <div class="emergency-banner">
+          <h2>Someone Needs Blood. You Could Make the Difference.</h2>
+          <p>Join thousands of verified donors across the network or dispatch an immediate emergency blood request for a patient in critical care.</p>
+          <div class="banner-actions">
+            <a href="/login-page?next=/user-dashboard" class="btn-hero-primary">
+              <span>Request Emergency Blood</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="/login-page?next=/donor-dashboard" class="btn-hero-secondary">
+              <span>Register as Volunteer Donor</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7. SECTION E: TRUST, CLINICAL SAFETY & AI ETHICS
+         ========================================================= -->
+    <section class="section-wrap" id="trust" aria-label="Trust and Clinical Safety">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-pill">Enterprise Governance</span>
+          <h2 class="section-title">Built with Healthcare Standards</h2>
+          <p class="section-desc">Emergency coordination requires strict privacy boundaries, verified medical workflows, and responsible artificial intelligence.</p>
+        </div>
+
+        <div class="trust-section-grid">
+          
+          <div class="trust-card">
+            <div class="trust-card-icon">&#128737;&#65039;</div>
+            <h3>90-Day Medical Rest Rule</h3>
+            <p>Our server-side state engine strictly locks donor availability for 90 days after confirmed completion, preventing premature re-donation and protecting volunteer health.</p>
+          </div>
+
+          <div class="trust-card">
+            <div class="trust-card-icon">&#128274;</div>
+            <h3>Document Vault & Privacy</h3>
+            <p>Uploaded identity cards and medical reports are stored in an encrypted vault outside public web roots with masked Aadhaar numbers and authenticated file streaming.</p>
+          </div>
+
+          <div class="trust-card">
+            <div class="trust-card-icon">&#9878;&#65039;</div>
+            <h3>AI Assist, Human Authority</h3>
+            <p>AI assists only in document pre-screening and notification ranking. It never autonomously clears medical fitness&#8212;clinical authorization rests solely with licensed medical professionals.</p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7B. SECTION F: MONTHLY LIFESAVER HONOR ROLL (LEADERBOARD)
+         ========================================================= -->
+    <section class="section-wrap" id="leaderboard" aria-label="Monthly Donor Leaderboard">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-pill">Community Honor Roll</span>
+          <h2 class="section-title">Monthly Top-Donor Leaderboard</h2>
+          <p class="section-desc">
+            Honoring volunteers who have answered emergency dispatches.
+            <em>Note: Participation is strictly opt-in; only donors with explicit public consent are displayed to preserve donor privacy.</em>
+          </p>
+        </div>
+
+        <div id="leaderboardGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+          <!-- Dynamically populated via /api/public/leaderboard -->
+          <div style="background:var(--bg-glass-card); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:24px; text-align:center; color:var(--text-muted);">
+            Loading lifesaver honor roll...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7C. SECTION G: UPCOMING BLOOD CAMPS & DRIVES
+         ========================================================= -->
+    <section class="section-wrap" id="camps" aria-label="Upcoming Blood Donation Camps">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-pill">Community Action</span>
+          <h2 class="section-title">Upcoming Blood Donation Camps</h2>
+          <p class="section-desc">
+            Participate in scheduled community drives to bolster hospital and blood bank reserves before critical shortages occur.
+          </p>
+        </div>
+
+        <div id="campsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+          <!-- Dynamically populated via /api/public/camps -->
+          <div style="background:var(--bg-glass-card); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:24px; text-align:center; color:var(--text-muted);">
+            Loading scheduled donation drives...
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       8. FOOTER
+       ========================================================= -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        
+        <div class="footer-brand">
+          <div class="brand-logo">
+            <div class="brand-icon-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </div>
+            <span>REDPULSE</span>
+          </div>
+          <p>
+            An AI-enabled emergency blood logistics network dedicated to closing the critical minutes between hemorrhage and transfusion.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Platform Portals</h4>
+          <ul>
+            <li><a href="/login-page?next=/donor-dashboard">Donor Console</a></li>
+            <li><a href="/login-page?next=/user-dashboard">Requester Portal</a></li>
+            <li><a href="/request-history">Request History</a></li>
+            <li><a href="/admin/login">Admin Operations</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Clinical Intelligence</h4>
+          <ul>
+            <li><a href="#how-it-works">Matching Protocol</a></li>
+            <li><a href="#compatibility">Blood Matrix</a></li>
+            <li><a href="#trust">90-Day Protection</a></li>
+            <li><a href="#trust">AI Safety Policy</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Emergency Dispatch</h4>
+          <ul>
+            <li><a href="/login-page?next=/user-dashboard">Broadcast Blood Need</a></li>
+            <li><a href="/admin/dashboard">Operations Monitor</a></li>
+            <li><a href="/login-page">Account Login</a></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          &#169; <span id="currentYear">2026</span> REDPULSE Emergency Network. All rights reserved.
+        </div>
+        <div class="system-status">
+          <span class="status-beacon" aria-hidden="true"></span>
+          <span>Core Dispatch Engine Operational</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       9. THREE.JS 3D CARDIAC ENGINE SCRIPT
+       ========================================================= -->
+  <script>
+    (function () {
+      // Dynamic Copyright Year
+      document.getElementById("currentYear").textContent = new Date().getFullYear();
+
+      // Compatibility Matrix based on utils/blood_compatibility.py
+      const COMPAT_DATA = {
+        "O-": {
+          give: ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"], // Universal Donor
+          receive: ["O-"]
+        },
+        "O+": {
+          give: ["O+", "A+", "B+", "AB+"],
+          receive: ["O-", "O+"]
+        },
+        "A-": {
+          give: ["A-", "A+", "AB-", "AB+"],
+          receive: ["O-", "A-"]
+        },
+        "A+": {
+          give: ["A+", "AB+"],
+          receive: ["O-", "O+", "A-", "A+"]
+        },
+        "B-": {
+          give: ["B-", "B+", "AB-", "AB+"],
+          receive: ["O-", "B-"]
+        },
+        "B+": {
+          give: ["B+", "AB+"],
+          receive: ["O-", "O+", "B-", "B+"]
+        },
+        "AB-": {
+          give: ["AB-", "AB+"],
+          receive: ["O-", "A-", "B-", "AB-"]
+        },
+        "AB+": {
+          give: ["AB+"],
+          receive: ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] // Universal Recipient
+        }
+      };
+
+      function renderCompatibility(bloodType) {
+        const data = COMPAT_DATA[bloodType] || COMPAT_DATA["O-"];
+        const giveTags = document.getElementById("giveTags");
+        const receiveTags = document.getElementById("receiveTags");
+
+        giveTags.innerHTML = data.give.map(bg => `<span class="compat-tag tag-give">${bg}</span>`).join("");
+        receiveTags.innerHTML = data.receive.map(bg => `<span class="compat-tag tag-receive">${bg}</span>`).join("");
+      }
+
+      document.querySelectorAll(".blood-pill-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".blood-pill-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderCompatibility(btn.getAttribute("data-type"));
+        });
+      });
+      // Initial render for O-
+      renderCompatibility("O-");
+
+      // =========================================================
+      // DYNAMIC STATS COUNTER ANIMATION
+      // =========================================================
+      const statElements = document.querySelectorAll(".stat-number");
+      let statsAnimated = false;
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting && !statsAnimated) {
+            statsAnimated = true;
+            statElements.forEach(el => {
+              const target = parseInt(el.getAttribute("data-target"), 10) || 0;
+              if (target === 0) return;
+              let current = 0;
+              const step = Math.max(1, Math.floor(target / 45));
+              const timer = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                  el.textContent = target;
+                  clearInterval(timer);
+                } else {
+                  el.textContent = current;
+                }
+              }, 25);
+            });
+          }
+        });
+      }, { threshold: 0.3 });
+
+      const impactSection = document.getElementById("impact");
+      if (impactSection) observer.observe(impactSection);
+
+      // Mobile Menu Toggle
+      const mobileBtn = document.getElementById("mobileMenuToggle");
+      if (mobileBtn) {
+        mobileBtn.addEventListener("click", () => {
+          const links = document.querySelector(".nav-links");
+          const isExpanded = mobileBtn.getAttribute("aria-expanded") === "true";
+          mobileBtn.setAttribute("aria-expanded", !isExpanded);
+          if (links.style.display === "flex") {
+            links.style.display = "none";
+          } else {
+            links.style.display = "flex";
+            links.style.flexDirection = "column";
+            links.style.position = "absolute";
+            links.style.top = "74px";
+            links.style.left = "0";
+            links.style.right = "0";
+            links.style.background = "rgba(14, 17, 26, 0.98)";
+            links.style.padding = "24px";
+            links.style.borderBottom = "1px solid var(--border-subtle)";
+          }
+        });
+      }
+
+      // Load Public Leaderboard
+      async function loadPublicLeaderboard() {
+        const grid = document.getElementById("leaderboardGrid");
+        try {
+          const res = await fetch("/api/public/leaderboard");
+          if (!res.ok) throw new Error("Failed to load");
+          const donors = await res.json();
+          if (!donors || donors.length === 0) {
+            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:30px;">No public donors registered on the monthly honor roll yet. Donors can opt-in from their Donor Passport settings.</div>';
+            return;
+          }
+          grid.innerHTML = "";
+          donors.forEach((d, idx) => {
+            const medals = ["&#129351;", "&#129352;", "&#129353;"];
+            const rankLabel = idx < 3 ? medals[idx] : `#${idx + 1}`;
+            const card = document.createElement("div");
+            card.style.cssText = "background:var(--bg-glass-card); backdrop-filter:blur(12px); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:24px; display:flex; flex-direction:column; gap:12px;";
+            card.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:22px; font-weight:800; font-family:'JetBrains Mono',monospace;">${rankLabel}</span>
+                <span style="background:rgba(225,29,72,0.18); color:var(--crimson-400); border:1px solid rgba(225,29,72,0.3); padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:700;">${d.blood_group}</span>
+              </div>
+              <div>
+                <h3 style="font-size:16px; font-weight:800; color:#fff;">${d.display_name}</h3>
+                <div style="font-size:12px; color:var(--text-muted);">${d.city}, ${d.district}</div>
+              </div>
+              <div style="display:flex; gap:16px; padding:10px 0; border-top:1px solid var(--border-subtle); border-bottom:1px solid var(--border-subtle);">
+                <div>
+                  <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted);">Donations</div>
+                  <div style="font-size:18px; font-weight:800; color:var(--emerald-400); font-family:'JetBrains Mono',monospace;">${d.donations_count}</div>
+                </div>
+                <div>
+                  <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted);">Lives Impacted</div>
+                  <div style="font-size:18px; font-weight:800; color:var(--crimson-400); font-family:'JetBrains Mono',monospace;">${d.lives_impacted}</div>
+                </div>
+              </div>
+              <div style="font-size:12px; color:var(--text-secondary); font-style:italic;">
+                "${d.appreciation_highlight}"
+              </div>
+            `;
+            grid.appendChild(card);
+          });
+        } catch (e) {
+          grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:20px;">Honor roll updating momentarily...</div>';
+        }
+      }
+
+      // Load Public Camps
+      async function loadPublicCamps() {
+        const grid = document.getElementById("campsGrid");
+        try {
+          const res = await fetch("/api/public/camps");
+          if (!res.ok) throw new Error("Failed to load");
+          const camps = await res.json();
+          if (!camps || camps.length === 0) {
+            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:30px;">No public blood camps currently scheduled. Check back soon or contact your local blood bank.</div>';
+            return;
+          }
+          grid.innerHTML = "";
+          camps.forEach(c => {
+            const card = document.createElement("div");
+            card.style.cssText = "background:var(--bg-glass-card); backdrop-filter:blur(12px); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:24px; display:flex; flex-direction:column; gap:12px;";
+            card.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--emerald-400); letter-spacing:0.5px;">Scheduled Camp</span>
+                <span style="font-size:11px; color:var(--text-muted);">${c.district || c.city || 'Regional'}</span>
+              </div>
+              <h3 style="font-size:17px; font-weight:800; color:#fff;">${c.name}</h3>
+              <div style="font-size:13px; color:var(--text-secondary);">&#128205; ${c.location}</div>
+              <div style="font-size:12px; color:var(--text-muted);">
+                &#128197; ${c.start_date ? new Date(c.start_date).toLocaleDateString() : 'Dates TBA'}
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:10px; border-top:1px solid var(--border-subtle);">
+                <span style="font-size:12px; color:var(--text-secondary);">Target: <strong>${c.target_units} Units</strong></span>
+                <a href="tel:${c.contact_phone || ''}" style="color:var(--crimson-400); font-size:12px; font-weight:700;">&#128222; Contact</a>
+              </div>
+            `;
+            grid.appendChild(card);
+          });
+        } catch (e) {
+          grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:20px;">Drives schedule updating momentarily...</div>';
+        }
+      }
+
+      // =========================================================
+      // REDPULSE PREMIUM SCROLL ANIMATIONS
+      // =========================================================
+
+      const rpReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+      // Scroll progress indicator
+      const rpProgress = document.createElement("div");
+      rpProgress.id = "rp-scroll-progress";
+      rpProgress.setAttribute("aria-hidden", "true");
+
+      const rpProgressBar = document.createElement("span");
+      rpProgress.appendChild(rpProgressBar);
+      document.body.prepend(rpProgress);
+
+      const rpNavInner = document.querySelector(".nav-inner");
+      let rpScrollTicking = false;
+
+      function updateRPScrollEffects() {
+        const scrollableHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+
+        const progress = scrollableHeight > 0
+          ? window.scrollY / scrollableHeight
+          : 0;
+
+        rpProgressBar.style.transform =
+          `scaleX(${Math.min(1, Math.max(0, progress))})`;
+
+        if (rpNavInner) {
+          rpNavInner.classList.toggle("rp-scrolled", window.scrollY > 25);
+        }
+
+        rpScrollTicking = false;
+      }
+
+      window.addEventListener("scroll", () => {
+        if (!rpScrollTicking) {
+          window.requestAnimationFrame(updateRPScrollEffects);
+          rpScrollTicking = true;
+        }
+      }, { passive: true });
+
+      window.addEventListener("resize", updateRPScrollEffects, {
+        passive: true
+      });
+
+      updateRPScrollEffects();
+
+      // Scroll reveal observer
+      if (!rpReducedMotion && "IntersectionObserver" in window) {
+        const rpRevealSelector = [
+          ".section-header",
+          ".stat-card",
+          ".workflow-card",
+          ".compat-box",
+          ".emergency-banner",
+          ".trust-card",
+          "#leaderboardGrid > *",
+          "#campsGrid > *",
+          ".footer-col",
+          ".footer-bottom"
+        ].join(",");
+
+        const rpRevealObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("rp-visible");
+              rpRevealObserver.unobserve(entry.target);
+            }
+          });
+        }, {
+          threshold: 0.08,
+          rootMargin: "0px 0px -35px 0px"
+        });
+
+        function prepareRPReveal(root) {
+          if (!root) return;
+
+          if (
+            root.nodeType === 1 &&
+            root.matches(rpRevealSelector) &&
+            !root.hasAttribute("data-rp-reveal")
+          ) {
+            root.setAttribute("data-rp-reveal", "");
+            const siblings = root.parentElement
+              ? Array.from(root.parentElement.children)
+              : [];
+
+            const siblingIndex = siblings.indexOf(root);
+            root.style.transitionDelay =
+              `${Math.min(Math.max(siblingIndex, 0), 5) * 85}ms`;
+
+            rpRevealObserver.observe(root);
+          }
+
+          if (root.querySelectorAll) {
+            root.querySelectorAll(rpRevealSelector).forEach(element => {
+              if (!element.hasAttribute("data-rp-reveal")) {
+                element.setAttribute("data-rp-reveal", "");
+
+                const siblings = element.parentElement
+                  ? Array.from(element.parentElement.children)
+                  : [];
+
+                const siblingIndex = siblings.indexOf(element);
+                element.style.transitionDelay =
+                  `${Math.min(Math.max(siblingIndex, 0), 5) * 85}ms`;
+
+                rpRevealObserver.observe(element);
+              }
+            });
+          }
+        }
+
+        document.documentElement.classList.add("rp-motion-ready");
+        prepareRPReveal(document);
+
+        // Also animate cards added later by API responses
+        const rpDynamicObserver = new MutationObserver(mutations => {
+          mutations.forEach(mutation => {
+            mutation.addedNodes.forEach(node => {
+              if (node.nodeType === 1) {
+                prepareRPReveal(node);
+              }
+            });
+          });
+        });
+
+        ["leaderboardGrid", "campsGrid"].forEach(id => {
+          const grid = document.getElementById(id);
+          if (grid) {
+            rpDynamicObserver.observe(grid, {
+              childList: true,
+              subtree: true
+            });
+          }
+        });
+
+      } else if (rpReducedMotion) {
+        document.querySelectorAll(
+          ".section-header, .stat-card, .workflow-card, .compat-box, .emergency-banner, .trust-card, #leaderboardGrid > *, #campsGrid > *, .footer-col, .footer-bottom"
+        ).forEach(element => {
+          element.classList.add("rp-visible");
+        });
+      }
+
+      // END REDPULSE PREMIUM SCROLL ANIMATIONS
+
+      loadPublicLeaderboard();
+      loadPublicCamps();
+
+    })();
+  </script>
+<div id="redpulse-home-chatbot" class="rh-chatbot" data-rh-chatbot>
+  <section class="rh-panel" role="dialog" aria-label="REDPULSE Assistant">
+    <header class="rh-header">
+      <div class="rh-avatar" aria-hidden="true">?</div>
+      <div class="rh-heading">
+        <strong>REDPULSE Assistant</strong>
+        <small>Platform help and general information</small>
+      </div>
+      <button class="rh-close" type="button" aria-label="Close chatbot">&#10005;</button>
+    </header>
+    <div class="rh-messages" aria-live="polite"></div>
+    <div class="rh-faqs" style="padding: 0 12px 8px;"></div>
+    <div class="rh-composer">
+      <textarea class="rh-input" rows="1" maxlength="2000"
+        placeholder="Ask a question..." aria-label="Type your question"></textarea>
+      <button class="rh-send" type="button" aria-label="Send message">Send</button>
+    </div>
+    <div class="rh-note">For emergencies, contact a hospital or emergency service directly. Not a medical diagnosis service.</div>
+  </section>
+  <button class="rh-toggle" type="button" aria-label="Open REDPULSE Assistant"
+    aria-expanded="false">&#128172;</button>
+</div>
+<link rel="stylesheet" href="{{ url_for('static', filename='homepage_chatbot.css') }}">
+<script src="{{ url_for('static', filename='homepage_chatbot.js') }}" defer></script>
+</body>
+</html>
+
+
+
+
+

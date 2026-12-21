@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Theme initialization -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('redpulse_theme');
+                var theme = saved === 'dark' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="/static/theme.css">
+    <script src="/static/theme.js" defer></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#881337">
+
+    <title>REDPULSE — Live Donor Dispatch Tracking</title>
+
+    <!-- Socket.IO and Leaflet -->
+    <script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --bg: #07090e;
+            --bg-surface: #0e111a;
+            --bg-card: rgba(19, 24, 38, 0.8);
+            --crimson-500: #f43f5e;
+            --crimson-600: #e11d48;
+            --emerald-400: #34d399;
+            --blue-400: #60a5fa;
+            --amber-400: #fbbf24;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-subtle: rgba(255,255,255,0.08);
+            --radius-md: 12px;
+            --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        header.tracking-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .brand-title span {
+            color: var(--crimson-500);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            background: rgba(16,185,129,0.15);
+            color: var(--emerald-400);
+            border: 1px solid rgba(16,185,129,0.3);
+        }
+
+        .tracking-grid {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+            flex: 1;
+        }
+
+        @media (max-width: 900px) {
+            .tracking-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #map {
+            height: 600px;
+            width: 100%;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            overflow: hidden;
+            background: #111;
+        }
+
+        .side-panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+        }
+
+        .info-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 12px 14px;
+            font-size: 13px;
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .info-val {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .btn-crimson {
+            background: linear-gradient(135deg, var(--crimson-600), #9f1239);
+            color: #fff;
+        }
+
+        .btn-ghost {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .nav-fallback {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            padding: 10px;
+            background: rgba(59,130,246,0.08);
+            border-left: 3px solid var(--blue-400);
+            border-radius: 4px;
+        }
+
+        #trackingControls {
+            display: none;
+            gap: 10px;
+            margin: 12px 0;
+            flex-wrap: wrap;
+        }
+
+        #trackingControls button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #startSharingBtn {
+            background: #16a34a;
+        }
+
+        #stopSharingBtn {
+            background: #dc2626;
+            display: none;
+        }
+
+        .custom-map-marker {
+            background: transparent;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="tracking-header">
+    <div class="brand-title">
+        RED<span>PULSE</span> Live Dispatch Navigation
+    </div>
+
+    <div style="display:flex; gap:10px; align-items:center;">
+        <button class="theme-toggle-btn"
+                data-theme-toggle
+                type="button"
+                aria-label="Toggle theme">
+            <span class="theme-icon-wrap"></span>
+            <span class="theme-label">Theme</span>
+        </button>
+
+        <div id="statusPill" class="status-pill">
+            ● Connecting...
+        </div>
+    </div>
+</header>
+
+<div class="tracking-grid">
+
+    <div id="map"></div>
+
+    <div class="side-panel">
+
+        <div class="panel-title">Mission Overview</div>
+
+        <div class="info-box">
+            <div class="info-label">Request Reference</div>
+            <div id="reqRef" class="info-val">Loading...</div>
+        </div>
+
+        <div class="info-box">
+            <div class="info-label">Authorized Destination Site</div>
+            <div id="destSite" class="info-val">
+                Locating hospital address...
+            </div>
+        </div>
+
+        <div class="info-box">
+            <div class="info-label">Live Telemetry Coordinates</div>
+            <div id="telemetryCoords"
+                 class="info-val"
+                 style="font-family:var(--font-mono);font-size:12px;">
+                Waiting for donor GPS signal...
+            </div>
+        </div>
+
+        <div class="nav-fallback">
+            <strong>Directions Fallback:</strong><br>
+            If real-time routing is unavailable, follow hospital address
+            signs or click external navigation below.
+        </div>
+
+        <a id="extNavBtn"
+           href="#"
+           target="_blank"
+           rel="noopener"
+           class="btn btn-ghost"
+           style="display:none;">
+            Open External Turn-by-Turn ↗
+        </a>
+
+        <div id="trackingControls">
+            <button id="startSharingBtn" type="button">
+                Start Sharing Location
+            </button>
+
+            <button id="stopSharingBtn" type="button">
+                Stop Sharing
+            </button>
+        </div>
+
+        <a id="returnDashboardBtn"
+   href="/user-dashboard"
+   class="btn btn-crimson"
+   style="margin-top:auto;">
+    Return to Dashboard
+</a>
+
+    </div>
+</div>
+<script>
+    // -----------------------------------------------------
+    // URL PARAMETERS AND AUTHENTICATION
+    // -----------------------------------------------------
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestId = urlParams.get('request_id') || urlParams.get('id');
+
+    const token =
+        localStorage.getItem('access_token') ||
+        localStorage.getItem('token');
+
+    const currentRole =
+        (localStorage.getItem('role') || '').toLowerCase();
+
+    const statusPill = document.getElementById('statusPill');
+    const telemetryCoords = document.getElementById('telemetryCoords');
+    const trackingControls = document.getElementById('trackingControls');
+
+    let socket = null;
+    let donorMarker = null;
+    let requesterMarker = null;
+    let destinationMarker = null;
+    let liveRoute = null;
+    let gpsWatchId = null;
+    let requesterGpsWatchId = null;
+
+    let destinationLatitude = null;
+    let destinationLongitude = null;
+
+    let isTracking = false;
+
+    if (requestId && !/^\d+$/.test(requestId)) {
+        alert('Invalid request ID. Please open tracking from your dashboard.');
+        throw new Error('Invalid request ID');
+    }
+
+    if (!token) {
+        alert('Please log in again to access live tracking.');
+        window.location.href = '/login';
+        throw new Error('Authentication token missing');
+    }
+
+    document.getElementById('reqRef').textContent =
+        requestId ? 'Request #' + requestId : 'Location View';
+
+    // -----------------------------------------------------
+    // MAP INITIALIZATION
+    // -----------------------------------------------------
+
+    const map = L.map('map').setView([20.5937, 78.9629], 5);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // -----------------------------------------------------
+    // MAP MARKERS
+    // -----------------------------------------------------
+
+    const donorIcon = L.divIcon({
+        className: 'custom-map-marker',
+        html: `
+            <div style="
+                width:36px;
+                height:36px;
+                border-radius:50%;
+                background:#16a34a;
+                color:white;
+                border:3px solid white;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                font-weight:900;
+                box-shadow:0 2px 8px #0008;">
+                D
+            </div>
+        `,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+    });
+
+    const destinationIcon = L.divIcon({
+        className: 'custom-map-marker',
+        html: `
+            <div style="
+                width:36px;
+                height:36px;
+                border-radius:50%;
+                background:#e11d48;
+                color:white;
+                border:3px solid white;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                font-weight:900;
+                box-shadow:0 2px 8px #0008;">
+                H
+            </div>
+        `,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+    });
+
+    const requesterIcon = L.divIcon({
+        className: 'custom-map-marker',
+        html: `
+            <div style="
+                width:36px;
+                height:36px;
+                border-radius:50%;
+                background:#2563eb;
+                color:white;
+                border:3px solid white;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                font-weight:900;
+                box-shadow:0 2px 8px #0008;">
+                U
+            </div>
+        `,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+    });
+
+    // -----------------------------------------------------
+    // MAP VIEW
+    // -----------------------------------------------------
+
+    function fitMapMarkers() {
+        const markers = [];
+        if (requesterMarker) markers.push(requesterMarker);
+
+        if (donorMarker) {
+            markers.push(donorMarker);
+        }
+
+        if (destinationMarker) {
+            markers.push(destinationMarker);
+        }
+
+        if (markers.length >= 2) {
+            const bounds = L.featureGroup(markers).getBounds();
+
+            map.fitBounds(bounds, {
+                padding: [50, 50],
+                maxZoom: 15
+            });
+        } else if (markers.length === 1) {
+            map.setView(markers[0].getLatLng(), 15);
+        }
+    }
+
+    // -----------------------------------------------------
+    // DONOR MARKER
+    // -----------------------------------------------------
+    // REQUESTER GPS MARKER (LOCAL BROWSER ONLY)
+    // -----------------------------------------------------
+
+    function updateRequesterMarker(latitude, longitude) {
+        latitude = Number(latitude);
+        longitude = Number(longitude);
+
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            console.error('Invalid requester coordinates');
+            return;
+        }
+
+        const position = [latitude, longitude];
+
+        if (requesterMarker) {
+            requesterMarker.setLatLng(position);
+        } else {
+            requesterMarker = L.marker(position, {
+                icon: requesterIcon
+            }).addTo(map);
+
+            requesterMarker.bindPopup('Your Current Location');
+        }
+
+        fitMapMarkers();
+    }
+    // -----------------------------------------------------
+
+    function updateDonorMarker(latitude, longitude) {
+        latitude = Number(latitude);
+        longitude = Number(longitude);
+
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            console.error('Invalid donor coordinates');
+            return;
+        }
+
+        const position = [latitude, longitude];
+
+        if (donorMarker) {
+            donorMarker.setLatLng(position);
+        } else {
+            donorMarker = L.marker(position, {
+                icon: donorIcon
+            }).addTo(map);
+
+            donorMarker.bindPopup('Live Donor Location');
+        }
+
+        telemetryCoords.textContent =
+            latitude.toFixed(6) + ', ' + longitude.toFixed(6);
+
+        fitMapMarkers();
+        drawLiveRoute();
+    }
+
+    // -----------------------------------------------------
+    // HOSPITAL DESTINATION MARKER
+    // -----------------------------------------------------
+
+    function updateDestinationMarker(latitude, longitude) {
+        latitude = Number(latitude);
+        longitude = Number(longitude);
+
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            console.error('Invalid hospital coordinates');
+            return;
+        }
+
+        destinationLatitude = latitude;
+        destinationLongitude = longitude;
+
+        const position = [latitude, longitude];
+
+        if (destinationMarker) {
+            destinationMarker.setLatLng(position);
+        } else {
+            destinationMarker = L.marker(position, {
+                icon: destinationIcon
+            }).addTo(map);
+
+            destinationMarker.bindPopup('Hospital Destination');
+        }
+
+        fitMapMarkers();
+        drawLiveRoute();
+    }
+
+    // -----------------------------------------------------
+    // LIVE ROUTE LINE
+    // -----------------------------------------------------
+
+    function drawLiveRoute() {
+        if (!donorMarker || !destinationMarker) {
+            return;
+        }
+
+        const points = [
+            donorMarker.getLatLng(),
+            destinationMarker.getLatLng()
+        ];
+
+        if (liveRoute) {
+            liveRoute.setLatLngs(points);
+        } else {
+            liveRoute = L.polyline(points, {
+                color: '#f43f5e',
+                weight: 4,
+                opacity: 0.8,
+                dashArray: '8, 8'
+            }).addTo(map);
+        }
+    }
+
+    // -----------------------------------------------------
+    // GOOGLE MAPS LIVE DIRECTIONS
+    // -----------------------------------------------------
+
+    function updateExternalNavigation(originLatitude, originLongitude) {
+        originLatitude = Number(originLatitude);
+        originLongitude = Number(originLongitude);
+
+        if (
+            !Number.isFinite(originLatitude) ||
+            !Number.isFinite(originLongitude) ||
+            !Number.isFinite(destinationLatitude) ||
+            !Number.isFinite(destinationLongitude)
+        ) {
+            return;
+        }
+
+        const navigationURL =
+            new URL('https://www.google.com/maps/dir/');
+
+        navigationURL.searchParams.set('api', '1');
+
+        navigationURL.searchParams.set(
+            'origin',
+            `${originLatitude},${originLongitude}`
+        );
+
+        navigationURL.searchParams.set(
+            'destination',
+            `${destinationLatitude},${destinationLongitude}`
+        );
+
+        navigationURL.searchParams.set('travelmode', 'driving');
+
+        const button = document.getElementById('extNavBtn');
+
+        button.href = navigationURL.toString();
+        button.style.display = 'inline-flex';
+    }
+</script>
+<script>
+    // -----------------------------------------------------
+    // SOCKET.IO CONNECTION
+    // -----------------------------------------------------
+
+    socket = io({
+        auth: {
+            token: token
+        },
+        query: {
+            token: token
+        },
+        reconnection: true,
+        reconnectionAttempts: 10,
+        reconnectionDelay: 1000
+    });
+
+    socket.on('connect', function () {
+        console.log('Socket connected:', socket.id);
+
+        statusPill.textContent = '● Connected';
+        statusPill.style.color = '#34d399';
+
+    
+    });
+
+    socket.on('connect', function () {
+    console.log('Socket connected:', socket.id);
+
+    statusPill.textContent = '● Connected';
+    statusPill.style.color = '#34d399';
+
+    // Patient joins the private room for this blood request.
+    if (currentRole === 'user' && requestId) {
+        console.log('Patient joining tracking room:', requestId);
+
+        socket.emit('join_tracking_room', {
+            request_id: Number(requestId)
+        });
+    }
+});
+
+    socket.on('disconnect', function (reason) {
+        console.warn('Socket disconnected:', reason);
+
+        statusPill.textContent = '● Disconnected';
+        statusPill.style.color = '#f87171';
+    });
+
+    // -----------------------------------------------------
+    // JOINED TRACKING ROOM
+    // -----------------------------------------------------
+
+    socket.on('joined_room', function (data) {
+        console.log('Joined tracking room:', data);
+
+        if (!data) return;
+
+        if (data.navigation) {
+            const navigation = data.navigation;
+
+            document.getElementById('destSite').textContent =
+                navigation.address_text || 'Hospital destination';
+
+            const latitude = Number(navigation.latitude);
+            const longitude = Number(navigation.longitude);
+
+            if (
+                Number.isFinite(latitude) &&
+                Number.isFinite(longitude) &&
+                latitude >= -90 &&
+                latitude <= 90 &&
+                longitude >= -180 &&
+                longitude <= 180
+            ) {
+                updateDestinationMarker(latitude, longitude);
+
+                if (donorMarker) {
+                    const donorPosition = donorMarker.getLatLng();
+
+                    updateExternalNavigation(
+                        donorPosition.lat,
+                        donorPosition.lng
+                    );
+                }
+            }
+        }
+
+        if (data.request_status) {
+            console.log('Request status:', data.request_status);
+        }
+
+        if (data.donor_location) {
+            const latitude = Number(data.donor_location.latitude);
+            const longitude = Number(data.donor_location.longitude);
+
+            if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+                updateDonorMarker(latitude, longitude);
+                updateExternalNavigation(latitude, longitude);
+            }
+        }
+    });
+
+    // -----------------------------------------------------
+    // DONOR TRACKING STARTED
+    // -----------------------------------------------------
+
+    socket.on('tracking_started', function (data) {
+        console.log('Tracking started:', data);
+
+        if (currentRole !== 'donor') {
+            return;
+        }
+
+        if (
+            data &&
+            data.request_id &&
+            Number(data.request_id) !== Number(requestId)
+        ) {
+            return;
+        }
+
+        trackingControls.style.display = 'flex';
+
+        document.getElementById('startSharingBtn').style.display = 'none';
+        document.getElementById('stopSharingBtn').style.display = 'inline-block';
+
+        startBrowserGPS();
+    });
+
+    // -----------------------------------------------------
+    // PATIENT RECEIVES DONOR LOCATION
+    // -----------------------------------------------------
+
+    socket.on('location_updated', function (data) {
+        console.log('Location update received:', data);
+
+        if (!data) return;
+
+        if (
+            data.request_id &&
+            Number(data.request_id) !== Number(requestId)
+        ) {
+            return;
+        }
+
+        const latitude = Number(data.latitude);
+        const longitude = Number(data.longitude);
+
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            console.error('Received invalid GPS coordinates');
+            return;
+        }
+
+        updateDonorMarker(latitude, longitude);
+
+        updateExternalNavigation(latitude, longitude);
+
+        statusPill.textContent = '● Live Location Updated';
+        statusPill.style.color = '#34d399';
+    });
+
+    // -----------------------------------------------------
+    // BROWSER GPS LOCATION SHARING
+    // -----------------------------------------------------
+    // REQUESTER GPS (NOT SENT TO SERVER)
+    // -----------------------------------------------------
+
+    function startRequesterGPS() {
+        if (currentRole !== 'user') return;
+
+        if (!navigator.geolocation) {
+            statusPill.textContent = 'GPS Not Supported';
+            return;
+        }
+
+        if (requesterGpsWatchId !== null) return;
+
+        statusPill.textContent = 'Getting Your Location';
+
+        requesterGpsWatchId = navigator.geolocation.watchPosition(
+            function (position) {
+                updateRequesterMarker(
+                    position.coords.latitude,
+                    position.coords.longitude
+                );
+
+                statusPill.textContent = 'Your Location Updated';
+                statusPill.style.color = '#34d399';
+            },
+            function (error) {
+                console.error('REQUESTER GPS ERROR:', error.message);
+
+                if (error.code === error.PERMISSION_DENIED) {
+                    statusPill.textContent = 'Location Permission Denied';
+                } else if (error.code === error.POSITION_UNAVAILABLE) {
+                    statusPill.textContent = 'Location Unavailable';
+                } else {
+                    statusPill.textContent = 'Waiting for GPS';
+                }
+
+                statusPill.style.color = '#f87171';
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 5000,
+                timeout: 15000
+            }
+        );
+    }
+    // -----------------------------------------------------
+
+    function startBrowserGPS() {
+        if (!navigator.geolocation) {
+            alert('Your browser does not support GPS location.');
+            return;
+        }
+
+        if (currentRole !== 'donor') {
+            console.warn('Only donors can share their GPS location.');
+            return;
+        }
+
+        if (!socket || !socket.connected) {
+            alert('Connection unavailable. Please try again.');
+            return;
+        }
+
+        if (gpsWatchId !== null) {
+            console.log('GPS sharing is already active.');
+            return;
+        }
+
+        isTracking = true;
+
+        statusPill.textContent = '● Getting GPS Location';
+
+        gpsWatchId = navigator.geolocation.watchPosition(
+            function (position) {
+                if (!isTracking) return;
+
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+
+                console.log('GPS LOCATION:', {
+                    latitude: latitude,
+                    longitude: longitude,
+                    accuracy: position.coords.accuracy
+                });
+
+                updateDonorMarker(latitude, longitude);
+
+                updateExternalNavigation(latitude, longitude);
+
+                statusPill.textContent = '● Sharing Live Location';
+                statusPill.style.color = '#34d399';
+
+                if (socket && socket.connected) {
+                    socket.emit('location_update', {
+                        request_id: Number(requestId),
+                        latitude: latitude,
+                        longitude: longitude
+                    });
+
+                    console.log('LOCATION UPDATE SENT');
+                } else {
+                    console.warn('Socket disconnected. GPS update not sent.');
+                }
+            },
+
+            function (error) {
+                console.error('GPS ERROR:', error.message);
+
+                statusPill.textContent = '● GPS Error';
+                statusPill.style.color = '#f87171';
+
+                if (error.code === error.PERMISSION_DENIED) {
+                    alert(
+                        'Location permission denied. Allow location access in your browser settings.'
+                    );
+                } else if (error.code === error.POSITION_UNAVAILABLE) {
+                    alert('Your current location is unavailable.');
+                } else if (error.code === error.TIMEOUT) {
+                    console.warn('GPS request timed out. Waiting for another update.');
+                }
+            },
+
+            {
+                enableHighAccuracy: true,
+                maximumAge: 5000,
+                timeout: 15000
+            }
+        );
+    }
+
+    // -----------------------------------------------------
+    // STOP GPS SHARING
+    // -----------------------------------------------------
+
+    function stopRequesterGPS() {
+        if (requesterGpsWatchId !== null) {
+            navigator.geolocation.clearWatch(requesterGpsWatchId);
+            requesterGpsWatchId = null;
+        }
+
+        console.log('Requester GPS watch stopped.');
+    }
+
+    function stopBrowserGPS() {
+        isTracking = false;
+
+        if (gpsWatchId !== null) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+        }
+
+        statusPill.textContent = '● Location Sharing Stopped';
+        statusPill.style.color = '#fbbf24';
+
+        console.log('GPS sharing stopped.');
+    }
+
+    // -----------------------------------------------------
+    // TRACKING BUTTONS
+    // -----------------------------------------------------
+
+    document.getElementById('startSharingBtn').addEventListener(
+        'click',
+        function () {
+            if (!socket || !socket.connected) {
+                alert('Please wait for the server connection.');
+                return;
+            }
+
+            if (currentRole !== 'donor') {
+                alert('Only donors can share their location.');
+                return;
+            }
+
+            socket.emit('start_tracking', {
+                request_id: Number(requestId)
+            });
+        }
+    );
+
+    document.getElementById('stopSharingBtn').addEventListener(
+        'click',
+        function () {
+            stopBrowserGPS();
+
+            document.getElementById('stopSharingBtn').style.display = 'none';
+            document.getElementById('startSharingBtn').style.display = 'inline-block';
+        }
+    );
+
+    // -----------------------------------------------------
+    // INITIAL TRACKING CONTROLS
+    // -----------------------------------------------------
+
+   // ROLE-BASED TRACKING INTERFACE
+
+const returnDashboardBtn =
+    document.getElementById('returnDashboardBtn');
+
+if (currentRole === 'donor') {
+    trackingControls.style.display = 'flex';
+    returnDashboardBtn.href = '/donor-dashboard';
+
+} else if (currentRole === 'user') {
+    trackingControls.style.display = 'none';
+    returnDashboardBtn.href = '/user-dashboard';
+    startRequesterGPS();
+
+} else {
+    trackingControls.style.display = 'none';
+    console.error('Unknown user role:', currentRole);
+}
+
+    // Stop GPS when the page is closed.
+    window.addEventListener('beforeunload', function () {
+        stopBrowserGPS();
+        stopRequesterGPS();
+    });
+</script>
+</body>
+</html>

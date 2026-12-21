@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#a9142a">
+
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("redpulse_theme");
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" ? "dark" : "light"
+        );
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <title>REDPULSE | AI Assistant</title>
+
+  <style>
+    :root {
+      --chat-red: #b51e35;
+      --chat-red-dark: #94172b;
+      --chat-border: #e5e7eb;
+      --chat-muted: #64748b;
+      --chat-panel: #ffffff;
+      --chat-background: #fff7f8;
+      --chat-user: #b51e35;
+      --chat-bot: #f8fafc;
+    }
+
+    [data-theme="dark"] {
+      --chat-border: #334155;
+      --chat-muted: #94a3b8;
+      --chat-panel: #111c2e;
+      --chat-background: #0b1220;
+      --chat-user: #94172b;
+      --chat-bot: #16243c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background: var(--bg-primary, #f0f7ff);
+      color: var(--text-primary, #172554);
+    }
+
+    .topbar {
+      min-height: 70px;
+      padding: 12px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--chat-panel);
+      border-bottom: 1px solid var(--chat-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .brand span {
+      color: var(--chat-red);
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--chat-red);
+      color: white;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-actions a,
+    .top-actions button {
+      padding: 9px 13px;
+      border: 1px solid var(--chat-border);
+      border-radius: 9px;
+      background: var(--chat-panel);
+      color: var(--text-primary);
+      text-decoration: none;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 32px auto;
+      padding: 0 18px;
+    }
+
+    .page-heading {
+      margin-bottom: 20px;
+    }
+
+    .page-heading h1 {
+      margin: 0 0 7px;
+      font-size: clamp(24px, 4vw, 32px);
+      font-weight: 800;
+    }
+
+    .page-heading p {
+      margin: 0;
+      color: var(--chat-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .faq-panel,
+    .chat-panel {
+      background: var(--chat-panel);
+      border: 1px solid var(--chat-border);
+      border-radius: 17px;
+      box-shadow: var(--shadow-md, 0 4px 14px rgba(0,0,0,.06));
+    }
+
+    .faq-panel {
+      padding: 19px;
+    }
+
+    .faq-panel h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+
+    .faq-panel .hint {
+      margin: 0 0 17px;
+      color: var(--chat-muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .faq-button {
+      width: 100%;
+      padding: 11px 12px;
+      text-align: left;
+      border: 1px solid var(--chat-border);
+      border-radius: 10px;
+      background: var(--chat-bot);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+      cursor: pointer;
+      transition: border-color .2s, transform .2s;
+    }
+
+    .faq-button:hover {
+      border-color: var(--chat-red);
+      transform: translateY(-1px);
+    }
+
+    .faq-button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .chat-panel {
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--chat-border);
+    }
+
+    .bot-avatar {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 13px;
+      background: #ffe4e9;
+      color: var(--chat-red);
+      font-size: 21px;
+    }
+
+    .chat-header h2 {
+      margin: 0 0 3px;
+      font-size: 14px;
+    }
+
+    .chat-header p {
+      margin: 0;
+      color: var(--chat-muted);
+      font-size: 11px;
+    }
+
+    .online-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    .messages {
+      flex: 1;
+      min-height: 380px;
+      max-height: 510px;
+      padding: 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .message-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-bubble {
+      max-width: min(82%, 570px);
+      padding: 12px 15px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .message-row.bot .message-bubble {
+      background: var(--chat-bot);
+      border: 1px solid var(--chat-border);
+      border-top-left-radius: 4px;
+      color: var(--text-primary);
+    }
+
+    .message-row.user .message-bubble {
+      background: var(--chat-user);
+      color: white;
+      border-top-right-radius: 4px;
+    }
+
+    .message-time {
+      margin-top: 5px;
+      color: var(--chat-muted);
+      font-size: 10px;
+    }
+
+    .typing {
+      display: none;
+      padding: 0 22px 14px;
+      color: var(--chat-muted);
+      font-size: 12px;
+    }
+
+    .typing.visible {
+      display: block;
+    }
+
+    .typing span {
+      display: inline-block;
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: .3; }
+      to { opacity: 1; }
+    }
+
+    .composer {
+      padding: 15px 18px;
+      border-top: 1px solid var(--chat-border);
+    }
+
+    .composer form {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .composer textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 47px;
+      max-height: 130px;
+      resize: vertical;
+      padding: 13px 14px;
+      border: 1px solid var(--chat-border);
+      border-radius: 11px;
+      outline: none;
+      background: var(--input-background, var(--chat-panel));
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .composer textarea:focus {
+      border-color: var(--chat-red);
+      box-shadow: 0 0 0 3px rgba(181,30,53,.10);
+    }
+
+    .send-button {
+      min-width: 88px;
+      height: 47px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--chat-red);
+      color: white;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .send-button:hover {
+      background: var(--chat-red-dark);
+    }
+
+    .send-button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .disclaimer {
+      margin: 10px 2px 0;
+      color: var(--chat-muted);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .error-note {
+      margin: 0 18px 12px;
+      padding: 10px 12px;
+      display: none;
+      border: 1px solid var(--error-border, #fecaca);
+      border-radius: 9px;
+      background: var(--error-bg, #fee2e2);
+      color: var(--error-text, #991b1b);
+      font-size: 12px;
+    }
+
+    .error-note.visible {
+      display: block;
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        margin: 22px auto;
+      }
+
+      .chat-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .faq-panel {
+        order: 2;
+      }
+
+      .chat-panel {
+        min-height: 570px;
+      }
+
+      .messages {
+        min-height: 340px;
+        max-height: 430px;
+      }
+
+      .topbar {
+        padding: 11px 15px;
+      }
+
+      .top-actions a {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .page {
+        padding: 0 10px;
+      }
+
+      .chat-panel {
+        border-radius: 12px;
+      }
+
+      .messages {
+        padding: 15px;
+      }
+
+      .message-bubble {
+        max-width: 90%;
+      }
+
+      .composer {
+        padding: 12px;
+      }
+
+      .send-button {
+        min-width: 65px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="topbar">
+    <a href="/user-dashboard" class="brand">
+      <div class="brand-mark">?</div>
+      <div>Red<span>Pulse</span></div>
+    </a>
+
+    <div class="top-actions">
+      <a href="/user-dashboard">? Dashboard</a>
+      <button type="button" data-theme-toggle aria-label="Toggle theme">
+        Theme
+      </button>
+      <button type="button" onclick="logout()">Log out</button>
+    </div>
+  </nav>
+
+  <main class="page">
+    <section class="page-heading">
+      <h1>REDPULSE AI Assistant</h1>
+      <p>Ask questions about REDPULSE, blood requests, and general blood donation information.</p>
+    </section>
+
+    <section class="chat-layout">
+      <aside class="faq-panel">
+        <h2>Frequently Asked Questions</h2>
+        <p class="hint">Select a question to ask the AI assistant.</p>
+        <div class="faq-list" id="faqList">
+          <p class="hint">Loading questions...</p>
+        </div>
+      </aside>
+
+      <section class="chat-panel">
+        <header class="chat-header">
+          <div class="bot-avatar">?</div>
+          <div>
+            <h2>REDPULSE Assistant</h2>
+            <p><span class="online-dot"></span>AI assistant</p>
+          </div>
+        </header>
+
+        <div
+          class="messages"
+          id="messages"
+          role="log"
+          aria-live="polite"
+          aria-label="Chat messages"
+        >
+          <div class="message-row bot">
+            <div class="message-bubble">
+              Hello! Welcome to REDPULSE. I can help you understand how to use the platform and answer general blood donation questions. What would you like to know?
+            </div>
+          </div>
+        </div>
+
+        <div class="typing" id="typingIndicator">
+          REDPULSE AI is thinking<span>...</span>
+        </div>
+
+        <div class="error-note" id="errorNote" role="alert"></div>
+
+        <div class="composer">
+          <form id="chatForm">
+            <textarea
+              id="messageInput"
+              maxlength="2000"
+              rows="1"
+              placeholder="Type your question here..."
+              aria-label="Your question"
+              required
+            ></textarea>
+            <button class="send-button" id="sendButton" type="submit">
+              Send ?
+            </button>
+          </form>
+
+          <p class="disclaimer">
+            AI responses are informational and may be inaccurate. This assistant
+            does not provide medical diagnosis or treatment. For urgent medical
+            concerns, contact a qualified healthcare professional or local
+            emergency services.
+          </p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const messagesElement = document.getElementById("messages");
+    const faqList = document.getElementById("faqList");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const typingIndicator = document.getElementById("typingIndicator");
+    const errorNote = document.getElementById("errorNote");
+
+    function getToken() {
+      return localStorage.getItem("access_token") ||
+             localStorage.getItem("token");
+    }
+
+    function logout() {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("token");
+      localStorage.removeItem("user_id");
+      localStorage.removeItem("user_role");
+      window.location.href = "/login";
+    }
+
+    function showError(message) {
+      errorNote.textContent = message;
+      errorNote.classList.add("visible");
+    }
+
+    function clearError() {
+      errorNote.textContent = "";
+      errorNote.classList.remove("visible");
+    }
+
+    function addMessage(text, sender) {
+      const row = document.createElement("div");
+      row.className = "message-row " + sender;
+
+      const bubble = document.createElement("div");
+      bubble.className = "message-bubble";
+      bubble.textContent = text;
+
+      row.appendChild(bubble);
+      messagesElement.appendChild(row);
+      messagesElement.scrollTop = messagesElement.scrollHeight;
+    }
+
+    function setLoading(loading) {
+      sendButton.disabled = loading;
+      messageInput.disabled = loading;
+      typingIndicator.classList.toggle("visible", loading);
+
+      faqList.querySelectorAll("button").forEach((button) => {
+        button.disabled = loading;
+      });
+    }
+
+    async function apiRequest(url, options = {}) {
+      const token = getToken();
+
+      if (!token) {
+        window.location.href = "/login";
+        throw new Error("Authentication required.");
+      }
+
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          "Authorization": "Bearer " + token,
+          ...(options.headers || {})
+        }
+      });
+
+      let data = {};
+
+      try {
+        data = await response.json();
+      } catch (error) {
+        throw new Error("The server returned an invalid response.");
+      }
+
+      if (response.status === 401) {
+        logout();
+        throw new Error("Your session has expired. Please log in again.");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || "The request could not be completed.");
+      }
+
+      return data;
+    }
+
+    async function loadFAQs() {
+      try {
+        const data = await apiRequest("/api/chatbot/faqs");
+
+        faqList.replaceChildren();
+
+        data.faqs.forEach((faq) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "faq-button";
+          button.textContent = faq.question;
+
+          button.addEventListener("click", () => {
+            sendMessage(faq.question);
+          });
+
+          faqList.appendChild(button);
+        });
+
+      } catch (error) {
+        faqList.textContent = "Unable to load questions. You can still type your own question.";
+        showError(error.message);
+      }
+    }
+
+    async function sendMessage(rawMessage) {
+      const message = rawMessage.trim();
+
+      if (!message || sendButton.disabled) {
+        return;
+      }
+
+      if (message.length > 2000) {
+        showError("Your question must be 2000 characters or fewer.");
+        return;
+      }
+
+      clearError();
+      addMessage(message, "user");
+      messageInput.value = "";
+      setLoading(true);
+
+      try {
+        const data = await apiRequest("/api/chatbot/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message })
+        });
+
+        addMessage(data.answer, "bot");
+
+      } catch (error) {
+        showError(error.message);
+      } finally {
+        setLoading(false);
+        messageInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage(messageInput.value);
+    });
+
+    messageInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!getToken()) {
+        window.location.href = "/login";
+        return;
+      }
+
+      loadFAQs();
+      messageInput.focus();
+    });
+  </script>
+</body>
+</html>

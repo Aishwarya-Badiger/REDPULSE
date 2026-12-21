@@ -1,0 +1,2714 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Early Theme Init Script to Eliminate FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('redpulse_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#881337">
+  <title>REDPULSE — Donor Clinical Console</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Socket.io for Real-time Dispatch Updates -->
+  <script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & CSS VARIABLES
+       ========================================================= */
+    :root {
+      --bg: #07090e;
+      --bg-surface: #0e111a;
+      --bg-surface-elevated: #151926;
+      --bg-glass: rgba(14, 17, 26, 0.82);
+      --bg-glass-card: rgba(19, 24, 38, 0.65);
+      
+      --crimson-400: #fb7185;
+      --crimson-500: #f43f5e;
+      --crimson-600: #e11d48;
+      --crimson-700: #be123c;
+      --crimson-800: #9f1239;
+      --crimson-900: #881337;
+      --crimson-glow: rgba(225, 29, 72, 0.35);
+
+      --emerald-500: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.25);
+      --amber-500: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.25);
+      --blue-500: #3b82f6;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-crimson: rgba(225, 29, 72, 0.35);
+      --border-focus: #e11d48;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --transition-smooth: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Lighting & Grid Overlay */
+    .ambient-glow-top {
+      position: fixed;
+      top: -160px;
+      left: 15%;
+      width: 650px;
+      height: 650px;
+      background: radial-gradient(circle, rgba(225, 29, 72, 0.1) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top Navigation Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      width: 100%;
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(7, 9, 14, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--crimson-600), var(--crimson-900));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px rgba(225, 29, 72, 0.45);
+      color: #fff;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title span {
+      color: var(--crimson-500);
+    }
+
+    .engine-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      font-size: 11px;
+      font-weight: 700;
+      color: #34d399;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+    }
+
+    .beacon-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: beaconAnim 2s infinite;
+    }
+
+    @keyframes beaconAnim {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .user-profile-menu {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .blood-chip {
+      padding: 4px 12px;
+      border-radius: var(--radius-full);
+      background: rgba(225, 29, 72, 0.15);
+      border: 1px solid var(--border-crimson);
+      color: var(--crimson-400);
+      font-weight: 800;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .donor-identity-text {
+      text-align: right;
+    }
+
+    .donor-name-top {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .donor-badge-top {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+
+    .badge-verified { color: #34d399; }
+    .badge-pending { color: #fbbf24; }
+    .badge-rejected { color: #f87171; }
+
+    .logout-btn {
+      padding: 7px 15px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: var(--transition-smooth);
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    /* Dashboard Layout: Sidebar + Main Content */
+    .dashboard-layout {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 28px 60px;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 28px;
+      flex: 1;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 90px;
+      height: fit-content;
+    }
+
+    .nav-tab-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: var(--transition-smooth);
+    }
+
+    .nav-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+    }
+
+    .nav-tab-btn.active {
+      background: rgba(225, 29, 72, 0.12);
+      border-color: rgba(225, 29, 72, 0.3);
+      color: var(--text-primary);
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.15);
+    }
+
+    .tab-label-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-icon {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    .tab-counter {
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .tab-counter.alert {
+      background: var(--crimson-600);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(225, 29, 72, 0.6);
+    }
+
+    /* Main Content Sections */
+    .content-area {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 24px;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section Cards */
+    .dash-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 28px 30px;
+      position: relative;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .dash-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .dash-card-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dash-card-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* =========================================================
+       CRITICAL: 90-DAY COOLDOWN CARD STYLING
+       ========================================================= */
+    .cooldown-hero-card {
+      background: linear-gradient(145deg, rgba(14, 17, 26, 0.9), rgba(26, 12, 19, 0.75));
+      border: 1px solid var(--border-crimson);
+      box-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.6), 0 0 30px rgba(225, 29, 72, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 30px 34px;
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 32px;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cooldown-hero-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--crimson-500), transparent);
+    }
+
+    /* Circular SVG Gauge */
+    .gauge-wrapper {
+      position: relative;
+      width: 130px;
+      height: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .gauge-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 10;
+    }
+
+    .gauge-fill {
+      fill: none;
+      stroke: var(--crimson-500);
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 345.5;
+      stroke-dashoffset: 345.5;
+      transition: stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .gauge-fill.eligible {
+      stroke: var(--emerald-500);
+    }
+
+    .gauge-inner-text {
+      position: absolute;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-days {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .gauge-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .cooldown-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .status-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      width: fit-content;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .pill-cooldown {
+      background: rgba(225, 29, 72, 0.15);
+      border: 1px solid rgba(225, 29, 72, 0.4);
+      color: var(--crimson-400);
+    }
+
+    .pill-eligible {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+
+    .pill-paused {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+
+    .cooldown-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text-primary);
+    }
+
+    .cooldown-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .cooldown-timeline {
+      display: flex;
+      gap: 24px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .cooldown-timeline strong {
+      color: var(--text-primary);
+    }
+
+    /* 4-Item Quick Stats Grid */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .stat-card {
+      background: var(--bg-glass-card);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: var(--transition-smooth);
+    }
+
+    .stat-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.14);
+      transform: translateY(-2px);
+    }
+
+    .stat-meta {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+    }
+
+    .stat-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Requests List */
+    .requests-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .request-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      transition: var(--transition-smooth);
+    }
+
+    .request-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(225, 29, 72, 0.3);
+      transform: translateX(4px);
+    }
+
+    .req-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .req-blood-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(225, 29, 72, 0.15);
+      border: 1px solid var(--border-crimson);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--crimson-400);
+      flex-shrink: 0;
+    }
+
+    .req-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .req-header-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .req-ref {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    .urgency-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+
+    .urgency-critical {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .urgency-urgent {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .urgency-normal {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    .req-location {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .req-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      display: flex;
+      gap: 14px;
+    }
+
+    .req-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      padding: 9px 18px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, var(--crimson-600), var(--crimson-700));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-crimson:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--crimson-500), var(--crimson-600));
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Cooldown Protected Notice */
+    .protected-banner {
+      background: rgba(225, 29, 72, 0.08);
+      border: 1px dashed var(--border-crimson);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .protected-icon {
+      font-size: 32px;
+    }
+
+    .protected-text strong {
+      display: block;
+      color: var(--crimson-400);
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .protected-text p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* History Table */
+    .history-table-wrap {
+      overflow-x: auto;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .history-table th {
+      padding: 12px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .history-table td {
+      padding: 14px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+    }
+
+    .history-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-primary);
+    }
+
+    .history-status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+    }
+
+    .status-completed {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-accepted {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .status-cancelled {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .status-rejected {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+
+    /* Availability Controls Section */
+    .availability-control-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .avail-info h4 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .avail-info p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      max-width: 520px;
+    }
+
+    .toggle-switch-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 54px;
+      height: 28px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: rgba(255, 255, 255, 0.15);
+      transition: var(--transition-smooth);
+      border-radius: 28px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: var(--transition-smooth);
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--emerald-500);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(26px);
+    }
+
+    input:disabled + .slider {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Forms */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(7, 9, 14, 0.7);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+      transition: var(--transition-smooth);
+    }
+
+    .form-input:focus {
+      border-color: var(--crimson-500);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.15);
+    }
+
+    .form-input:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Empty States */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .empty-icon {
+      font-size: 38px;
+      margin-bottom: 12px;
+      opacity: 0.6;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 960px) {
+      .dashboard-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        flex-direction: row;
+        overflow-x: auto;
+        position: static;
+        padding-bottom: 10px;
+      }
+
+      .nav-tab-btn {
+        width: auto;
+        white-space: nowrap;
+      }
+
+      .stats-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .cooldown-hero-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+        justify-items: center;
+      }
+
+      .cooldown-info {
+        align-items: center;
+      }
+
+      .cooldown-timeline {
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .top-header {
+        padding: 14px 18px;
+      }
+
+      .dashboard-layout {
+        padding: 18px 14px;
+      }
+
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .request-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .req-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* =========================================================
+       REDPULSE DONOR DASHBOARD - LIGHT / DARK THEME FIX
+       ========================================================= */
+
+    [data-theme="light"] {
+      --bg: #F7F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-surface-elevated: #FFFFFF;
+      --bg-glass: rgba(255, 255, 255, 0.97);
+      --bg-glass-card: #FFFFFF;
+
+      --text-primary: #172033;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --border-crimson: rgba(181, 30, 53, 0.25);
+      --border-focus: #B51E35;
+    }
+
+    [data-theme="dark"] {
+      --bg: #080E1A;
+      --bg-surface: #0E1726;
+      --bg-surface-elevated: #151F30;
+      --bg-glass: rgba(14, 23, 38, 0.96);
+      --bg-glass-card: rgba(19, 30, 48, 0.96);
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+
+      --border-subtle: rgba(255, 255, 255, 0.10);
+      --border-crimson: rgba(225, 29, 72, 0.35);
+      --border-focus: #F43F5E;
+    }
+
+    [data-theme="light"] body {
+      background-color: var(--bg) !important;
+      color: var(--text-primary) !important;
+    }
+
+    [data-theme="dark"] body {
+      background-color: var(--bg) !important;
+      color: var(--text-primary) !important;
+    }
+
+    /* Main dashboard cards */
+    [data-theme="light"] .dash-card,
+    [data-theme="light"] .stat-card,
+    [data-theme="light"] .request-card {
+      background: #FFFFFF !important;
+      color: #172033 !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      box-shadow: 0 5px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    [data-theme="light"] .dash-card-title,
+    [data-theme="light"] .stat-val,
+    [data-theme="light"] .request-card,
+    [data-theme="light"] .form-label {
+      color: #172033 !important;
+    }
+
+    [data-theme="light"] .dash-card-subtitle,
+    [data-theme="light"] .stat-label,
+    [data-theme="light"] .empty-state {
+      color: #475569 !important;
+    }
+
+    /* Profile and other form controls */
+    [data-theme="light"] .form-input,
+    [data-theme="light"] input,
+    [data-theme="light"] select,
+    [data-theme="light"] textarea {
+      background: #FFFFFF !important;
+      color: #172033 !important;
+      border-color: #CBD5E1 !important;
+      opacity: 1 !important;
+    }
+
+    [data-theme="light"] .form-input::placeholder,
+    [data-theme="light"] input::placeholder,
+    [data-theme="light"] textarea::placeholder {
+      color: #64748B !important;
+      opacity: 1 !important;
+    }
+
+    [data-theme="light"] .form-input:disabled,
+    [data-theme="light"] input:disabled,
+    [data-theme="light"] select:disabled,
+    [data-theme="light"] textarea:disabled {
+      background: #F1F5F9 !important;
+      color: #475569 !important;
+      -webkit-text-fill-color: #475569 !important;
+      opacity: 1 !important;
+    }
+
+    /* Light-mode header and sidebar */
+    [data-theme="light"] .top-header {
+      background: rgba(255, 255, 255, 0.97) !important;
+      color: #172033 !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      box-shadow: 0 3px 14px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="light"] .brand-logo,
+    [data-theme="light"] .donor-name-top {
+      color: #172033 !important;
+    }
+
+    [data-theme="light"] .sidebar {
+      background: #FFFFFF !important;
+      color: #172033 !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 5px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="light"] .nav-tab-btn {
+      color: #475569 !important;
+      background: transparent !important;
+      border-color: transparent !important;
+    }
+
+    [data-theme="light"] .nav-tab-btn:hover {
+      color: #B51E35 !important;
+      background: #FFF1F2 !important;
+    }
+
+    [data-theme="light"] .nav-tab-btn.active {
+      color: #FFFFFF !important;
+      background: #B51E35 !important;
+      border-color: #B51E35 !important;
+    }
+
+    [data-theme="dark"] .top-header {
+      background: rgba(7, 13, 24, 0.96) !important;
+    }
+    /* Light-mode cooldown card */
+    [data-theme="light"] .cooldown-hero-card {
+      background: linear-gradient(145deg, #FFFFFF, #FFF1F2) !important;
+      color: #172033 !important;
+      border-color: rgba(181, 30, 53, 0.20) !important;
+    }
+
+    [data-theme="light"] .cooldown-hero-card h1,
+    [data-theme="light"] .cooldown-hero-card h2,
+    [data-theme="light"] .cooldown-hero-card h3,
+    [data-theme="light"] .cooldown-hero-card p,
+    [data-theme="light"] .cooldown-hero-card span {
+      color: #172033;
+    }
+
+    /* Preserve readable status colors */
+    [data-theme="light"] .badge-verified { color: #047857 !important; }
+    [data-theme="light"] .badge-pending { color: #92400E !important; }
+    [data-theme="light"] .badge-rejected { color: #B91C1C !important; }
+
+    [data-theme="light"] .tab-counter {
+      color: #334155 !important;
+      background: #E2E8F0 !important;
+    }
+
+    [data-theme="light"] .tab-counter.alert {
+      color: #FFFFFF !important;
+      background: #B51E35 !important;
+    }
+
+    /* Dark-mode form controls */
+    [data-theme="dark"] .form-input,
+    [data-theme="dark"] input,
+    [data-theme="dark"] select,
+    [data-theme="dark"] textarea {
+      background: #111B2B !important;
+      color: #F8FAFC !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+
+    [data-theme="dark"] .form-input::placeholder,
+    [data-theme="dark"] input::placeholder,
+    [data-theme="dark"] textarea::placeholder {
+      color: #94A3B8 !important;
+      opacity: 1 !important;
+    }
+
+    [data-theme="dark"] .form-input:disabled,
+    [data-theme="dark"] input:disabled,
+    [data-theme="dark"] select:disabled,
+    [data-theme="dark"] textarea:disabled {
+      color: #CBD5E1 !important;
+      -webkit-text-fill-color: #CBD5E1 !important;
+      opacity: 0.85 !important;
+    }
+
+    @media (max-width: 600px) {
+      .top-header {
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .user-profile-menu {
+        flex-wrap: wrap;
+      }
+    }
+
+  
+    
+    
+    /* REDPULSE LIGHT MODE - GLOBAL TEXT CONTRAST FIX */
+
+    [data-theme="light"] body,
+    [data-theme="light"] body * {
+      color: #172033 !important;
+      -webkit-text-fill-color: #172033 !important;
+    }
+
+    /* Keep white text only on dark/crimson surfaces */
+    [data-theme="light"] .btn-crimson,
+    [data-theme="light"] .btn-crimson *,
+    [data-theme="light"] .nav-tab-btn.active,
+    [data-theme="light"] .nav-tab-btn.active *,
+    [data-theme="light"] .tab-counter.alert,
+    [data-theme="light"] .tab-counter.alert *,
+    [data-theme="light"] .brand-icon,
+    [data-theme="light"] .brand-icon * {
+      color: #FFFFFF !important;
+      -webkit-text-fill-color: #FFFFFF !important;
+    }
+
+    /* Readable semantic status colours */
+    [data-theme="light"] .pill-eligible,
+    [data-theme="light"] .badge-verified {
+      color: #047857 !important;
+      -webkit-text-fill-color: #047857 !important;
+    }
+
+    [data-theme="light"] .pill-cooldown,
+    [data-theme="light"] .req-blood-badge,
+    [data-theme="light"] .badge-rejected,
+    [data-theme="light"] .urgency-critical {
+      color: #B91C1C !important;
+      -webkit-text-fill-color: #B91C1C !important;
+    }
+
+    [data-theme="light"] .pill-paused,
+    [data-theme="light"] .badge-pending,
+    [data-theme="light"] .urgency-urgent {
+      color: #92400E !important;
+      -webkit-text-fill-color: #92400E !important;
+    }
+
+    [data-theme="light"] .urgency-normal {
+      color: #1D4ED8 !important;
+      -webkit-text-fill-color: #1D4ED8 !important;
+    }
+
+    /* Light form controls */
+    [data-theme="light"] .tab-pane input,
+    [data-theme="light"] .tab-pane select,
+    [data-theme="light"] .tab-pane textarea {
+      background-color: #FFFFFF !important;
+      color: #172033 !important;
+      -webkit-text-fill-color: #172033 !important;
+    }
+
+    [data-theme="light"] input::placeholder,
+    [data-theme="light"] textarea::placeholder {
+      color: #64748B !important;
+      -webkit-text-fill-color: #64748B !important;
+      opacity: 1 !important;
+    }
+
+    [data-theme="light"] .empty-icon {
+      opacity: 0.9;
+    }
+</style>
+</head>
+<body>
+
+  <div class="ambient-glow-top" aria-hidden="true"></div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="top-header">
+    <div class="brand-group">
+      <a href="/" class="brand-logo" aria-label="REDPULSE Home">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.5c-3.5 0-6.5-2.8-6.5-6.5 0-4.5 6.5-12 6.5-12s6.5 7.5 6.5 12c0 3.7-3 6.5-6.5 6.5z"/>
+          </svg>
+        </div>
+        <div class="brand-title">RED<span>PULSE</span></div>
+      </a>
+      <div class="engine-badge">
+        <span class="beacon-pulse"></span>
+        Core Dispatch Active
+      </div>
+    </div>
+
+    <div class="user-profile-menu">
+      <button class="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+      <div class="blood-chip" id="topBloodGroup">🩸 O+</div>
+      <div class="donor-identity-text">
+        <div class="donor-name-top" id="topDonorName">Donor Portal</div>
+        <div class="donor-badge-top badge-pending" id="topVerificationBadge">VERIFICATION PENDING</div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Dashboard Main Layout -->
+  <div class="dashboard-layout">
+    
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" aria-label="Donor Dashboard Navigation">
+      <button class="nav-tab-btn active" data-tab="tab-overview">
+        <span class="tab-label-group"><span class="nav-icon">&#128202;</span> Overview</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-requests">
+        <span class="tab-label-group"><span class="nav-icon">🚨</span> Emergency Requests</span>
+        <span class="tab-counter alert" id="sidebarRequestCount" style="display:none;">0</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-cooldown">
+        <span class="tab-label-group"><span class="nav-icon">⏳</span> 90-Day Cooldown</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-history">
+        <span class="tab-label-group"><span class="nav-icon">&#128220;</span> Donation History</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-passport">
+        <span class="tab-label-group"><span class="nav-icon">&#127941;</span> Digital Passport & Badges</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-documents">
+        <span class="tab-label-group"><span class="nav-icon">&#128196;</span> ID & Medical Docs</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-profile">
+        <span class="tab-label-group"><span class="nav-icon">&#128100;</span> My Profile</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-notifications">
+        <span class="tab-label-group"><span class="nav-icon">&#128276;</span> Notifications</span>
+        <span class="tab-counter" id="sidebarNotifCount" style="display:none;">0</span>
+      </button>
+          <div style="margin-top:auto; padding:12px;">
+        <button class="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle theme">
+          <span class="theme-icon-wrap"></span>
+          <span class="theme-label">Theme</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+
+      <!-- =========================================================
+           TAB 1: OVERVIEW
+           ========================================================= -->
+      <section class="tab-pane active" id="tab-overview">
+        
+        <!-- 90-Day Cooldown Status Hero Card -->
+        <div class="cooldown-hero-card" id="overviewCooldownCard">
+          <div class="gauge-wrapper">
+            <svg class="gauge-svg" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="55"></circle>
+              <circle class="gauge-fill" id="cooldownGaugeCircle" cx="60" cy="60" r="55"></circle>
+            </svg>
+            <div class="gauge-inner-text">
+              <span class="gauge-days" id="gaugeRemainingDays">0</span>
+              <span class="gauge-label" id="gaugeDaysLabel">DAYS REST</span>
+            </div>
+          </div>
+
+          <div class="cooldown-info">
+            <div class="status-pill-badge pill-eligible" id="overviewStatusBadge">
+              &#9679; AVAILABLE FOR DONATION
+            </div>
+
+            <h2 class="cooldown-title" id="overviewStatusTitle">
+              Available for Eligible Donation Requests
+            </h2>
+
+            <p class="cooldown-desc" id="overviewStatusDesc">
+              Your recovery period is complete and you satisfy platform biological criteria. When an emergency request matching your blood group arrives, you will receive an instant dispatch alert.
+            </p>
+
+            <div class="cooldown-timeline">
+              <div>Last Confirmed Donation: <strong id="overviewLastDate">—</strong></div>
+              <div>Next Potential Eligibility: <strong id="overviewNextDate">Immediate</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Stat Metric Cards -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-meta">🩸 Blood Group</div>
+            <div class="stat-val" id="cardBloodGroup">—</div>
+            <div class="stat-hint" id="cardBloodCompatibility">ABO / Rh Profile</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-meta">&#127941; Completed Donations</div>
+            <div class="stat-val" id="cardCompletedDonations">0</div>
+            <div class="stat-hint">Confirmed Transfusions</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-meta">&#128737;&#65039; Verification</div>
+            <div class="stat-val" id="cardVerificationStatus" style="font-size:18px;">Pending</div>
+            <div class="stat-hint">Clinical Review Status</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-meta">&#128205; Dispatch City</div>
+            <div class="stat-val" id="cardLocation" style="font-size:18px;">Bangalore</div>
+            <div class="stat-hint">Emergency Proximity</div>
+          </div>
+        </div>
+
+        <!-- Emergency Dispatch Activity Preview -->
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">&#128276; Emergency Dispatch Notifications</h3>
+              <p class="dash-card-subtitle">Automated broadcast notifications sent to candidate donors.</p>
+            </div>
+            <button class="btn btn-ghost" id="markReadBtn">Mark All Read</button>
+          </div>
+
+          <div class="requests-list" id="notificationsList">
+            <div class="empty-state">
+              <div class="empty-icon">🔔</div>
+              <div>No notifications logged.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+<section class="tab-pane" id="tab-requests">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">🚨 Incoming Emergency Blood Requests</h3>
+              <p class="dash-card-subtitle">Biological matching algorithm alerts only verified, compatible, non-cooldown donors.</p>
+            </div>
+            <button class="btn btn-ghost" id="refreshRequestsBtn">🔄 Refresh</button>
+          </div>
+
+          <!-- Cooldown Alert if donor is resting -->
+          <div id="requestsCooldownNotice" class="protected-banner" style="display:none; margin-bottom: 20px;">
+            <div class="protected-icon">&#128274;</div>
+            <div class="protected-text">
+              <strong>90-Day Clinical Recovery Active</strong>
+              <p id="requestsCooldownNoticeText">You are currently in physiological recovery following your confirmed donation. Emergency requests are paused to ensure red cell replenishment.</p>
+            </div>
+          </div>
+
+          <!-- Active Accepted Requests Section -->
+          <div id="activeAcceptedSection" style="display:none; margin-bottom: 24px;">
+            <h4 style="font-size: 14px; font-weight:700; color: #60a5fa; margin-bottom:12px; font-family:var(--font-mono); text-transform:uppercase;">
+              ⚡ In-Progress Donations Accepted By You
+            </h4>
+            <div class="requests-list" id="activeAcceptedList"></div>
+          </div>
+
+          <!-- Pending Matching Requests List -->
+          <div class="requests-list" id="requestsListContainer">
+            <div class="empty-state">
+              <div class="empty-icon">🩸</div>
+              <div>No pending emergency requests in your area matching your profile right now.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+<section class="tab-pane" id="tab-cooldown">
+        
+        <!-- Cooldown Explanation & Clinical Notice -->
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">⏳ 90-Day Clinical Cooldown Protocol</h3>
+              <p class="dash-card-subtitle">Authoritative erythrocyte regeneration rule enforced server-side.</p>
+            </div>
+          </div>
+
+          <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px;">
+            <p style="margin-bottom: 12px;">
+              Blood donation stimulates bone marrow to produce new erythrocytes (red blood cells), a process known as <strong>erythropoiesis</strong>. To prevent iron depletion, donor anemia, and chronic fatigue, clinical guidelines establish a <strong>strict 90-day rest interval</strong> between whole-blood donations.
+            </p>
+            <p>
+              In REDPULSE, a 90-day cooldown starts <strong>strictly after an authorized clinical authority confirms donation completion</strong>. Accepting or scheduling a request does not trigger a cooldown.
+            </p>
+          </div>
+
+          <!-- Availability Toggle Box -->
+          <div class="availability-control-card">
+            <div class="avail-info">
+              <h4 id="availStatusTitle">Voluntary Availability Switch</h4>
+              <p id="availStatusDesc">You can voluntarily pause emergency dispatch alerts if you are traveling, busy, or temporarily indisposed.</p>
+              <div id="availLockNotice" style="display:none; color: var(--crimson-400); font-size:12px; font-weight:600; margin-top:6px;">
+                🔒 Availability is medically locked due to active 90-day recovery.
+              </div>
+            </div>
+
+            <div class="toggle-switch-wrap">
+              <label class="switch">
+                <input type="checkbox" id="availabilityToggle">
+                <span class="slider"></span>
+              </label>
+              <span id="availToggleLabel" style="font-family:var(--font-mono); font-weight:700; font-size:13px;">ACTIVE</span>
+            </div>
+          </div>
+
+          <!-- Temporary Break Option -->
+          <div style="margin-top: 18px; padding: 18px 20px; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div>
+                <h4 style="margin:0 0 4px; font-size:15px; color:var(--text-primary);">📅 Schedule Temporary Break</h4>
+                <p style="margin:0; font-size:13px; color:var(--text-secondary);">Traveling, on medication, or taking a planned break? Temporarily pause emergency dispatch alerts without affecting verification.</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-ghost" onclick="setTemporaryBreak(7)">7 Days</button>
+                <button type="button" class="btn btn-ghost" onclick="setTemporaryBreak(14)">14 Days</button>
+                <button type="button" class="btn btn-ghost" onclick="setTemporaryBreak(30)">30 Days</button>
+                <button type="button" class="btn btn-crimson" id="resumeBreakBtn" onclick="resumeAvailability()" style="display:none;">Resume Now</button>
+              </div>
+            </div>
+            <div id="breakStatusNotice" style="display:none; margin-top:12px; font-size:13px; color:var(--amber-400); font-family:var(--font-mono);"></div>
+          </div>
+        </div>
+
+        <!-- Cooldown Telemetry Details -->
+        <div class="dash-card">
+          <h3 class="dash-card-title" style="margin-bottom:16px;">⏱️ Physiological Recovery Telemetry</h3>
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-meta">Remaining Cooldown</div>
+              <div class="stat-val" id="telemetryRemaining">0 Days</div>
+              <div class="stat-hint">Until Next Donation</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-meta">Eligibility Status</div>
+              <div class="stat-val" id="telemetryStatus" style="font-size:18px; color:#34d399;">Eligible</div>
+              <div class="stat-hint">Platform Clearance</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-meta">Recovery Progress</div>
+              <div class="stat-val" id="telemetryProgress">100%</div>
+              <div class="stat-hint">Red Cell Cycle</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-meta">Next Eligibility Date</div>
+              <div class="stat-val" id="telemetryDate" style="font-size:16px;">Immediate</div>
+              <div class="stat-hint">Authoritative UTC</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+<section class="tab-pane" id="tab-history">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">&#128220; Verified Donation History</h3>
+              <p class="dash-card-subtitle">Complete chronological record of all accepted and confirmed transfusion events.</p>
+            </div>
+          </div>
+
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Request Reference</th>
+                  <th>Hospital / Location</th>
+                  <th>Blood Group</th>
+                  <th>Units</th>
+                  <th>Accepted At</th>
+                  <th>Status</th>
+                  <th>Confirmed Completion</th>
+                  <th>Authorized By</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr>
+                  <td colspan="8" class="empty-state">Loading donation records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+<section class="tab-pane" id="tab-passport">
+        <!-- Digital Passport Card -->
+        <div class="dash-card" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.9)); border: 1px solid rgba(255, 215, 0, 0.25);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+            <div>
+              <div style="display:inline-flex; align-items:center; gap:6px; padding:4px 12px; background:rgba(245, 158, 11, 0.2); border:1px solid #f59e0b; border-radius:20px; font-size:11px; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;">
+                <span>&#127941;</span> Digital Donor Passport
+              </div>
+              <h2 style="margin:0 0 4px; font-size:26px; font-weight:800; color:var(--text-primary);" id="passportDonorName">Donor Name</h2>
+              <div style="font-family:var(--font-mono); font-size:13px; color:var(--text-secondary);" id="passportIdDisplay">RP-PASS-00000</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:32px; font-weight:900; color:var(--crimson-400); font-family:var(--font-mono);" id="passportBloodGroup">🩸 O+</div>
+              <div id="passportTierBadge" style="font-size:12px; font-weight:700; color:#fbbf24; font-family:var(--font-mono);">CHAMPION GOLD</div>
+            </div>
+          </div>
+
+          <div class="stats-row" style="margin-top:24px;">
+            <div class="stat-card" style="border-color:rgba(255,255,255,0.08);">
+              <div class="stat-meta">Lifetime Donations</div>
+              <div class="stat-val" id="passportTotalDonations">0</div>
+              <div class="stat-hint">Confirmed Transfusions</div>
+            </div>
+            <div class="stat-card" style="border-color:rgba(255,255,255,0.08);">
+              <div class="stat-meta">Est. Lives Saved</div>
+              <div class="stat-val" style="color:#34d399;" id="passportLivesSaved">0</div>
+              <div class="stat-hint">~3 Lives per Donation</div>
+            </div>
+            <div class="stat-card" style="border-color:rgba(255,255,255,0.08);">
+              <div class="stat-meta">Verification Seal</div>
+              <div class="stat-val" style="font-size:16px; color:#38bdf8;" id="passportVerificationSeal">VERIFIED</div>
+              <div class="stat-hint">Clinical Staff Seal</div>
+            </div>
+            <div class="stat-card" style="border-color:rgba(255,255,255,0.08);">
+              <div class="stat-meta">Digital Auth Hash</div>
+              <div class="stat-val" style="font-size:13px; font-family:var(--font-mono); color:var(--text-muted);" id="passportAuthCode">RP-VERIF-HASH</div>
+              <div class="stat-hint">QR Tamper-Proof Key</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Badges & Milestone Rewards -->
+        <div class="dash-card">
+          <h3 class="dash-card-title" style="margin-bottom:6px;">&#127942; Honor Badges & Milestone Achievements</h3>
+          <p class="dash-card-subtitle" style="margin-bottom:18px;">Earn honorary credentials as you reach lifetime life-saving milestones.</p>
+          <div id="badgesContainer" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:16px;">
+            <!-- Loaded via JS -->
+          </div>
+        </div>
+
+        <!-- Appreciation Messages -->
+        <div class="dash-card">
+          <h3 class="dash-card-title" style="margin-bottom:6px;">💌 Appreciation & Community Messages</h3>
+          <p class="dash-card-subtitle" style="margin-bottom:18px;">Notes of gratitude from patients, families, and clinical teams.</p>
+          <div id="appreciationMessagesContainer">
+            <div style="padding:16px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); font-size:13px; color:var(--text-secondary);">
+              "Thank you for being part of the emergency donor community. Your readiness provides life-saving security to hospitals and patients across the network." — <em>RedPulse Clinical Network</em>
+            </div>
+          </div>
+        </div>
+
+        <!-- Privacy & Consent Controls -->
+        <div class="dash-card">
+          <h3 class="dash-card-title" style="margin-bottom:6px;">🔒 Public Recognition & Live Tracking Privacy</h3>
+          <p class="dash-card-subtitle" style="margin-bottom:18px;">Manage your privacy permissions across the public platform.</p>
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <label style="display:flex; align-items:center; gap:12px; cursor:pointer;">
+              <input type="checkbox" id="publicLeaderboardConsent" onchange="savePrivacySettings()">
+              <span style="font-size:14px; color:var(--text-primary);">Display my name & milestone badges on the Public Homepage Monthly Top Donors Leaderboard.</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:12px; cursor:pointer;">
+              <input type="checkbox" id="liveTrackingConsent" onchange="savePrivacySettings()">
+              <span style="font-size:14px; color:var(--text-primary);">Allow authorized GPS live tracking only while en-route to an accepted emergency donation site.</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+<section class="tab-pane" id="tab-documents">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">&#128196; Identity & Clinical Document Verification</h3>
+              <p class="dash-card-subtitle">AI-assisted optical extraction with mandatory clinical staff review.</p>
+            </div>
+          </div>
+
+          <!-- Document Upload Form -->
+          <form id="docUploadForm" style="margin-bottom: 24px; padding: 20px; background: rgba(255,255,255,0.02); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="docType" class="form-label">Document Category</label>
+                <select id="docType" class="form-input" style="cursor:pointer;">
+                  <option value="identity">Identity Document (Aadhaar / National ID / Driving License)</option>
+                  <option value="medical">Medical Report (Blood Test / Hemoglobin / Clinical Report)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="docFile" class="form-label">Select Document (PDF, PNG, JPG - Max 10MB)</label>
+                <input type="file" id="docFile" class="form-input" accept=".pdf,.png,.jpg,.jpeg">
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 18px;">
+              <span id="uploadStatusText" style="font-size: 13px; color: var(--text-secondary);"></span>
+              <button type="submit" id="docUploadBtn" class="btn btn-crimson">
+                📤 Upload & Run AI Pre-Screen
+              </button>
+            </div>
+          </form>
+
+          <!-- Uploaded Documents Table -->
+          <h4 style="font-size: 14px; font-weight:700; color: var(--text-primary); margin-bottom: 12px;">Submitted Verification Records</h4>
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Document Name</th>
+                  <th>Category</th>
+                  <th>Submitted</th>
+                  <th>Verification Review</th>
+                  <th>AI Pre-Screen Telemetry</th>
+                </tr>
+              </thead>
+              <tbody id="documentsTableBody">
+                <tr>
+                  <td colspan="5" class="empty-state">No documents submitted yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+<section class="tab-pane" id="tab-profile">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">&#128100; Donor Clinical Profile</h3>
+              <p class="dash-card-subtitle">Manage emergency dispatch coordinates and contact details.</p>
+            </div>
+          </div>
+
+          <form id="profileForm">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="profileName" class="form-input" disabled>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" id="profileEmail" class="form-input" disabled>
+              </div>
+
+              <div class="form-group">
+                <label for="profilePhone" class="form-label">Phone Number (Emergency SMS)</label>
+                <input type="tel" id="profilePhone" class="form-input" placeholder="+91 98765 43210">
+              </div>
+
+              <div class="form-group">
+                <label for="profileAge" class="form-label">Age (18-65)</label>
+                <input type="number" id="profileAge" class="form-input" min="18" max="65">
+              </div>
+
+              <div class="form-group">
+                <label for="profileLocation" class="form-label">Registered City / Location</label>
+                <input type="text" id="profileLocation" class="form-input" placeholder="e.g. Bangalore Central">
+              </div>
+
+              <div class="form-group">
+                <label for="profileBloodGroup" class="form-label">Blood Group</label>
+                <select id="profileBloodGroup" class="form-input" style="cursor:pointer;">
+                  <option value="O+">O Positive (O+)</option>
+                  <option value="O-">O Negative (O-)</option>
+                  <option value="A+">A Positive (A+)</option>
+                  <option value="A-">A Negative (A-)</option>
+                  <option value="B+">B Positive (B+)</option>
+                  <option value="B-">B Negative (B-)</option>
+                  <option value="AB+">AB Positive (AB+)</option>
+                  <option value="AB-">AB Negative (AB-)</option>
+                </select>
+                <span style="font-size: 11px; color: var(--text-muted);">Note: Changing blood group requires clinical re-verification.</span>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px;">
+              <span id="profileStatusMsg" style="font-size: 13px;"></span>
+              <button type="submit" id="saveProfileBtn" class="btn btn-crimson">
+                Save Profile Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+<section class="tab-pane" id="tab-notifications">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">🔔 Emergency Dispatch Notifications</h3>
+              <p class="dash-card-subtitle">Automated broadcast notifications sent to candidate donors.</p>
+            </div>
+            <button class="btn btn-ghost" id="markReadBtn">Mark All Read</button>
+          </div>
+
+          <div class="requests-list" id="notificationsList">
+            <div class="empty-state">
+              <div class="empty-icon">🔔</div>
+              <div>No notifications logged.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =========================================================
+       DASHBOARD CONTROLLER JAVASCRIPT
+       ========================================================= -->
+  <script>
+    const TOKEN_KEY = "access_token";
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || localStorage.getItem("token");
+    }
+
+    // Tab Navigation
+    const navButtons = document.querySelectorAll(".nav-tab-btn");
+    const tabPanes = document.querySelectorAll(".tab-pane");
+
+    function switchTab(tabId) {
+      navButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-tab") === tabId);
+      });
+      tabPanes.forEach(pane => {
+        pane.classList.toggle("active", pane.id === tabId);
+      });
+
+      // Lazy load tab data on demand
+      if (tabId === "tab-history") loadDonationHistory();
+      else if (tabId === "tab-documents") loadDocuments();
+      else if (tabId === "tab-notifications") loadNotifications();
+      else if (tabId === "tab-passport") loadPassportAndBadges();
+    }
+
+    navButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tabId = btn.getAttribute("data-tab");
+        switchTab(tabId);
+      });
+    });
+
+    // Sign Out
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem("token");
+      localStorage.removeItem("donor_id");
+      localStorage.removeItem("user_id");
+      window.location.href = "/login";
+    });
+
+    // ---------------------------------------------------------
+    // 1. LOAD DONOR PROFILE & 90-DAY COOLDOWN
+    // ---------------------------------------------------------
+    let currentDonor = null;
+
+    async function loadDonorProfile() {
+      const token = getToken();
+      if (!token) {
+        window.location.href = "/login-page?next=/donor-dashboard";
+        return;
+      }
+
+      try {
+        const res = await fetch("/my-donor", {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/json"
+          }
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          window.location.href = "/login-page?next=/donor-dashboard";
+          return;
+        }
+
+        const data = await res.json();
+        currentDonor = data;
+
+        // Top Navigation Updates
+        document.getElementById("topBloodGroup").textContent = `🩸 ${data.blood_group || "O+"}`;
+        document.getElementById("topDonorName").textContent = data.name || "Donor Portal";
+        const vBadge = document.getElementById("topVerificationBadge");
+        vBadge.textContent = (data.verification_status || "PENDING").toUpperCase();
+        vBadge.className = `donor-badge-top badge-${data.verification_status || "pending"}`;
+
+        // Overview Metric Cards
+        document.getElementById("cardBloodGroup").textContent = data.blood_group || "—";
+        document.getElementById("cardCompletedDonations").textContent = data.total_donations || "0";
+        document.getElementById("cardVerificationStatus").textContent = (data.verification_status || "Pending").toUpperCase();
+        document.getElementById("cardLocation").textContent = data.location || "Bangalore";
+
+        // Cooldown Hero Card Updates
+        const cooldown = data.cooldown || {};
+        const inCooldown = cooldown.in_cooldown || false;
+        const remainingDays = cooldown.remaining_days || 0;
+        const progressPercent = cooldown.progress_percent || 0;
+        const nextEligibleStr = cooldown.cooldown_until_str || data.next_eligible_date || "Immediate";
+        const lastDonationStr = cooldown.last_donation_date_str || data.last_donation_date || "None on record";
+
+        // Circular Gauge
+        const circle = document.getElementById("cooldownGaugeCircle");
+        const circumference = 345.5; // 2 * PI * 55
+        document.getElementById("gaugeRemainingDays").textContent = remainingDays;
+
+        if (inCooldown) {
+          const offset = circumference - (circumference * (progressPercent / 100));
+          circle.style.strokeDashoffset = offset;
+          circle.classList.remove("eligible");
+          document.getElementById("gaugeDaysLabel").textContent = "DAYS REST";
+
+          // Hero status text
+          const statusBadge = document.getElementById("overviewStatusBadge");
+          statusBadge.className = "status-pill-badge pill-cooldown";
+          statusBadge.textContent = `⏳ 90-DAY RECOVERY ACTIVE (${remainingDays} DAYS REMAINING)`;
+
+          document.getElementById("overviewStatusTitle").textContent = "Recovery Period in Progress";
+          document.getElementById("overviewStatusDesc").textContent = 
+            `To safeguard your health following your confirmed donation, an authoritative 90-day rest interval is active. Your bone marrow is replenishing erythrocytes and iron reserves. Next potential eligibility date is ${nextEligibleStr}.`;
+
+          document.getElementById("telemetryRemaining").textContent = `${remainingDays} Days`;
+          document.getElementById("telemetryStatus").textContent = "In Recovery";
+          document.getElementById("telemetryStatus").style.color = "var(--crimson-400)";
+          document.getElementById("telemetryProgress").textContent = `${progressPercent}%`;
+          document.getElementById("telemetryDate").textContent = nextEligibleStr;
+
+        } else if (data.availability_status === "unavailable") {
+          circle.style.strokeDashoffset = circumference;
+          circle.classList.remove("eligible");
+          document.getElementById("gaugeRemainingDays").textContent = "0";
+          document.getElementById("gaugeDaysLabel").textContent = "REST COMPLETE";
+
+          const statusBadge = document.getElementById("overviewStatusBadge");
+          statusBadge.className = "status-pill-badge pill-paused";
+          statusBadge.textContent = "⏸️ VOLUNTARILY PAUSED";
+
+          document.getElementById("overviewStatusTitle").textContent = "Donation Alerts Voluntarily Paused";
+          document.getElementById("overviewStatusDesc").textContent = 
+            "You have voluntarily set your status to unavailable. You are medically eligible and can reactivate emergency dispatch alerts at any time via the Availability tab.";
+
+          document.getElementById("telemetryRemaining").textContent = "0 Days";
+          document.getElementById("telemetryStatus").textContent = "Paused";
+          document.getElementById("telemetryStatus").style.color = "#fbbf24";
+          document.getElementById("telemetryProgress").textContent = "100%";
+          document.getElementById("telemetryDate").textContent = "Immediate upon activation";
+
+        } else {
+          circle.style.strokeDashoffset = 0;
+          circle.classList.add("eligible");
+          document.getElementById("gaugeRemainingDays").textContent = "&#10003;";
+          document.getElementById("gaugeDaysLabel").textContent = "ELIGIBLE NOW";
+
+          const statusBadge = document.getElementById("overviewStatusBadge");
+          statusBadge.className = "status-pill-badge pill-eligible";
+          statusBadge.textContent = "&#9679; AVAILABLE FOR DONATION";
+
+          document.getElementById("overviewStatusTitle").textContent = "Available for Eligible Donation Requests";
+          document.getElementById("overviewStatusDesc").textContent = 
+            "All recovery, verification, and biological compatibility criteria are satisfied. The REDPULSE core dispatch engine is actively scanning for compatible emergency requests in your area.";
+
+          document.getElementById("telemetryRemaining").textContent = "0 Days";
+          document.getElementById("telemetryStatus").textContent = "Eligible Now";
+          document.getElementById("telemetryStatus").style.color = "#34d399";
+          document.getElementById("telemetryProgress").textContent = "100%";
+          document.getElementById("telemetryDate").textContent = "Immediate";
+        }
+
+        document.getElementById("overviewLastDate").textContent = lastDonationStr;
+        document.getElementById("overviewNextDate").textContent = nextEligibleStr;
+
+        // Availability Toggle
+        const availToggle = document.getElementById("availabilityToggle");
+        const availLock = document.getElementById("availLockNotice");
+        const availLabel = document.getElementById("availToggleLabel");
+
+        if (inCooldown) {
+          availToggle.checked = false;
+          availToggle.disabled = true;
+          availLock.style.display = "block";
+          availLabel.textContent = "LOCKED (COOLDOWN)";
+          availLabel.style.color = "var(--crimson-400)";
+        } else {
+          availToggle.disabled = false;
+          availLock.style.display = "none";
+          availToggle.checked = data.availability_status === "available";
+          availLabel.textContent = data.availability_status === "available" ? "ACTIVE" : "PAUSED";
+          availLabel.style.color = data.availability_status === "available" ? "#34d399" : "#fbbf24";
+        }
+
+        // Prepopulate Profile Form
+        document.getElementById("profileName").value = data.name || "";
+        document.getElementById("profileEmail").value = data.email || "";
+        document.getElementById("profilePhone").value = data.phone || "";
+        document.getElementById("profileAge").value = data.age || "";
+        document.getElementById("profileLocation").value = data.location || "";
+        document.getElementById("profileBloodGroup").value = data.blood_group || "O+";
+
+      } catch (err) {
+        console.error("Failed to fetch donor profile:", err);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 2. AVAILABILITY TOGGLE HANDLER
+    // ---------------------------------------------------------
+    document.getElementById("availabilityToggle").addEventListener("change", async (e) => {
+      const token = getToken();
+      const newStatus = e.target.checked ? "available" : "unavailable";
+
+      try {
+        const res = await fetch("/api/donor/availability", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ availability_status: newStatus })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || "Failed to update availability.");
+          e.target.checked = !e.target.checked;
+        } else {
+          loadDonorProfile();
+          loadEmergencyRequests();
+        }
+      } catch (err) {
+        alert("Network error updating availability.");
+        e.target.checked = !e.target.checked;
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 3. LOAD EMERGENCY BLOOD REQUESTS
+    // ---------------------------------------------------------
+    async function loadEmergencyRequests() {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch("/api/donor/requests", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        const container = document.getElementById("requestsListContainer");
+        const overviewContainer = document.getElementById("overviewRequestsContainer");
+        const badgeCounter = document.getElementById("sidebarRequestCount");
+        const cooldownNotice = document.getElementById("requestsCooldownNotice");
+        const cooldownText = document.getElementById("requestsCooldownNoticeText");
+
+        const activeAcceptedSection = document.getElementById("activeAcceptedSection");
+        const activeAcceptedList = document.getElementById("activeAcceptedList");
+
+        if (data.in_cooldown) {
+          cooldownNotice.style.display = "flex";
+          cooldownText.textContent = `You are in 90-day clinical recovery (${data.remaining_days} days remaining until ${data.next_eligible_date}). Requests are safely paused.`;
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">&#128237;</div>
+              <div>Emergency requests paused during 90-day cooldown recovery.</div>
+            </div>`;
+          overviewContainer.innerHTML = container.innerHTML;
+          badgeCounter.style.display = "none";
+          return;
+        } else {
+          cooldownNotice.style.display = "none";
+        }
+
+        // Active accepted requests
+        const activeAccepted = data.active_accepted || [];
+        if (activeAccepted.length > 0) {
+          activeAcceptedSection.style.display = "block";
+          activeAcceptedList.innerHTML = activeAccepted.map(req => `
+            <div class="request-card" style="border-color: rgba(96, 165, 250, 0.4);">
+              <div class="req-left">
+                <div class="req-blood-badge" style="color:#60a5fa; border-color:#60a5fa;">${req.blood_group}</div>
+                <div class="req-info">
+                  <div class="req-header-row">
+                    <span class="req-ref">${req.reference}</span>
+                    <span class="urgency-badge urgency-urgent">ACCEPTED / IN PROGRESS</span>
+                  </div>
+                  <div class="req-location">&#128205; ${req.location} (${req.units} Units Required)</div>
+                  <div class="req-meta">
+                    <span>${req.distance_km != null ? req.distance_km + " km away" : "Nearby Facility"}</span>
+                    <span>Accepted: ${req.created_at || "Recently"}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="req-actions">
+  <span style="font-size: 13px; color: #60a5fa; font-weight:700;">
+    Active Coordinator Match
+  </span>
+
+  <a href="/live-tracking?request_id=${encodeURIComponent(req.id)}"
+     class="btn-sm"
+     style="margin-top:8px; display:inline-block;">
+    &#128249; Start Live Tracking
+  </a>
+</div>
+            </div>
+          `).join("");
+        } else {
+          activeAcceptedSection.style.display = "none";
+        }
+
+        const requests = data.requests || [];
+        if (requests.length === 0) {
+          badgeCounter.style.display = "none";
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">🩺</div>
+              <div>No pending emergency blood requests in your area right now. You will be notified the moment a match arrives!</div>
+            </div>`;
+          overviewContainer.innerHTML = container.innerHTML;
+          return;
+        }
+
+        badgeCounter.textContent = requests.length;
+        badgeCounter.style.display = "inline-block";
+
+        const cardsHtml = requests.map(req => {
+          const urgencyClass = `urgency-${(req.urgency || "normal").toLowerCase()}`;
+          return `
+            <div class="request-card">
+              <div class="req-left">
+                <div class="req-blood-badge">${req.blood_group}</div>
+                <div class="req-info">
+                  <div class="req-header-row">
+                    <span class="req-ref">${req.reference}</span>
+                    <span class="urgency-badge ${urgencyClass}">${req.urgency}</span>
+                  </div>
+                  <div class="req-location">&#128205; ${req.location} (${req.units} Units Needed)</div>
+                  <div class="req-meta">
+                    <span>${req.distance_km != null ? req.distance_km + " km away" : "Proximity verified"}</span>
+                    <span>Submitted: ${req.created_at || "Recent"}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="req-actions">
+                <button class="btn btn-crimson" onclick="respondRequest(${req.id}, 'accepted')">
+                  Accept Request
+                </button>
+                <button class="btn btn-ghost" onclick="respondRequest(${req.id}, 'rejected')">
+                  Decline
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        container.innerHTML = cardsHtml;
+        overviewContainer.innerHTML = cardsHtml;
+
+      } catch (err) {
+        console.error("Failed to load requests:", err);
+      }
+    }
+
+    async function respondRequest(requestId, choice) {
+      const token = getToken();
+      if (!confirm(`Are you sure you wish to ${choice === 'accepted' ? 'ACCEPT' : 'DECLINE'} this emergency request?`)) return;
+
+      try {
+        const res = await fetch(`/api/donor/requests/${requestId}/respond`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ response: choice })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || "Failed to record response.");
+        } else {
+          alert(`Response successfully recorded: ${choice}`);
+          loadDonorProfile();
+          loadEmergencyRequests();
+          loadDonationHistory();
+        }
+      } catch (err) {
+        alert("Network error processing response.");
+      }
+    }
+
+    document.getElementById("refreshRequestsBtn").addEventListener("click", loadEmergencyRequests);
+
+    // ---------------------------------------------------------
+    // 4. LOAD DONATION HISTORY
+    // ---------------------------------------------------------
+    async function loadDonationHistory() {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch("/api/donor/history", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        const tbody = document.getElementById("historyTableBody");
+        const records = data.history || [];
+
+        if (records.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No donation records on file yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = records.map(h => {
+          const statusClass = `status-${h.status}`;
+          return `
+            <tr>
+              <td><strong>${h.reference}</strong></td>
+              <td>${h.hospital_location}</td>
+              <td><span style="font-family:var(--font-mono); font-weight:700;">${h.blood_group}</span></td>
+              <td>${h.units_donated} Unit(s)</td>
+              <td>${h.donated_at || "—"}</td>
+              <td>
+                <span class="history-status-badge ${statusClass}">${h.status}</span>
+                ${h.is_active_cooldown_source ? '<div style="font-size:10px; color:var(--crimson-400); margin-top:2px;">🔒 Triggered 90d Cooldown</div>' : ''}
+              </td>
+              <td>${h.completed_at || "—"}</td>
+              <td>${h.completed_by || (h.status === 'completed' ? 'Authorized Medical Staff' : '—')}</td>
+            </tr>
+          `;
+        }).join("");
+
+      } catch (err) {
+        console.error("Failed to load donation history:", err);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. DOCUMENT UPLOAD & AI PRE-SCREEN
+    // ---------------------------------------------------------
+    async function loadDocuments() {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch("/api/donor/documents", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        const docs = data.documents || [];
+        const tbody = document.getElementById("documentsTableBody");
+
+        if (docs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No documents submitted yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = docs.map(d => {
+          const flags = d.ai_flags || [];
+          return `
+            <tr>
+              <td>
+                <a href="/api/documents/${d.id}/download" target="_blank" style="color: #60a5fa; font-weight: 700; text-decoration:none;">
+                  &#128196; ${d.original_filename}
+                </a>
+              </td>
+              <td><span style="text-transform: capitalize;">${d.document_type}</span></td>
+              <td>${d.created_at || "Recent"}</td>
+              <td><span class="badge-pending" style="font-weight:700;">${(d.review_status || "Pending").toUpperCase()}</span></td>
+              <td style="font-size: 12px;">
+                ${flags.length ? flags.map(f => `<div style="color: #f87171;">⚠️ ${f}</div>`).join("") : '<span style="color: #34d399;">&#10003; AI Pre-Screen Passed</span>'}
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+      } catch (err) {
+        console.error("Failed to load documents:", err);
+      }
+    }
+
+    document.getElementById("docUploadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getToken();
+      const fileInput = document.getElementById("docFile");
+      const docType = document.getElementById("docType").value;
+      const statusText = document.getElementById("uploadStatusText");
+      const submitBtn = document.getElementById("docUploadBtn");
+
+      if (!fileInput.files.length) {
+        statusText.textContent = "Please select a file to upload.";
+        statusText.style.color = "#f87171";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("document_type", docType);
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Running AI Pre-Screen…";
+      statusText.textContent = "Uploading document and running AI optical analysis…";
+      statusText.style.color = "var(--text-secondary)";
+
+      try {
+        const res = await fetch("/api/donor/documents/upload", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}` },
+          body: formData
+        });
+
+        const result = await res.json();
+        if (res.ok) {
+          statusText.textContent = "&#10003; Document uploaded successfully! AI pre-screen completed.";
+          statusText.style.color = "#34d399";
+          fileInput.value = "";
+          loadDocuments();
+          loadDonorProfile();
+        } else {
+          statusText.textContent = result.error || "Upload failed.";
+          statusText.style.color = "#f87171";
+        }
+      } catch (err) {
+        statusText.textContent = "Network error during upload.";
+        statusText.style.color = "#f87171";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "📤 Upload & Run AI Pre-Screen";
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 6. PROFILE UPDATE HANDLER
+    // ---------------------------------------------------------
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getToken();
+      const phone = document.getElementById("profilePhone").value.trim();
+      const age = parseInt(document.getElementById("profileAge").value, 10);
+      const location = document.getElementById("profileLocation").value.trim();
+      const bloodGroup = document.getElementById("profileBloodGroup").value;
+      const statusMsg = document.getElementById("profileStatusMsg");
+      const submitBtn = document.getElementById("saveProfileBtn");
+
+      submitBtn.disabled = true;
+      statusMsg.textContent = "Saving profile changes...";
+      statusMsg.style.color = "var(--text-secondary)";
+
+      try {
+        const res = await fetch("/api/donor/profile", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            phone: phone,
+            age: age,
+            location: location,
+            blood_group: bloodGroup
+          })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          statusMsg.textContent = "&#10003; Profile updated successfully!";
+          statusMsg.style.color = "#34d399";
+          loadDonorProfile();
+        } else {
+          statusMsg.textContent = data.error || "Update failed.";
+          statusMsg.style.color = "#f87171";
+        }
+      } catch (err) {
+        statusMsg.textContent = "Network error saving profile.";
+        statusMsg.style.color = "#f87171";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 7. NOTIFICATIONS
+    // ---------------------------------------------------------
+    async function loadNotifications() {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch("/api/donor/notifications", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        const container = document.getElementById("notificationsList");
+        const countBadge = document.getElementById("sidebarNotifCount");
+        const notifs = data.notifications || [];
+
+        if (data.unread_count > 0) {
+          countBadge.textContent = data.unread_count;
+          countBadge.style.display = "inline-block";
+        } else {
+          countBadge.style.display = "none";
+        }
+
+        if (notifs.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">🔔</div>
+              <div>No notifications logged.</div>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = notifs.map(n => `
+          <div class="request-card">
+            <div class="req-left">
+              <div class="req-blood-badge" style="font-size:20px;">🔔</div>
+              <div class="req-info">
+                <div class="req-header-row">
+                  <span class="req-ref">${n.reference}</span>
+                  <span class="urgency-badge urgency-normal">${n.status.toUpperCase()}</span>
+                </div>
+                <div class="req-location">Automated emergency invitation dispatched to your registered contact channel.</div>
+                <div class="req-meta">
+                  <span>Logged: ${n.created_at}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join("");
+
+      } catch (err) {
+        console.error("Failed to load notifications:", err);
+      }
+    }
+
+    document.getElementById("markReadBtn").addEventListener("click", async () => {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        await fetch("/api/donor/notifications/read-all", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        loadNotifications();
+      } catch (err) {
+        console.error("Failed to mark read:", err);
+      }
+    });
+
+    // ---------------------------------------------------------
+    // TEMPORARY BREAK & PASSPORT HANDLERS
+    // ---------------------------------------------------------
+    async function setTemporaryBreak(days) {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch("/api/donor/temporary-break", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ days: days })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || "Could not set temporary break");
+          return;
+        }
+
+        const notice = document.getElementById("breakStatusNotice");
+        notice.style.display = "block";
+        notice.textContent = `📅 Temporary break active until ${data.temporary_break_until}. Emergency dispatch is paused.`;
+        document.getElementById("resumeBreakBtn").style.display = "inline-flex";
+
+        loadDonorProfile();
+      } catch (err) {
+        console.error("Temporary break failed:", err);
+      }
+    }
+
+    async function resumeAvailability() {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch("/api/donor/resume-availability", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || "Could not resume availability");
+          return;
+        }
+
+        const notice = document.getElementById("breakStatusNotice");
+        notice.style.display = "none";
+        document.getElementById("resumeBreakBtn").style.display = "none";
+
+        alert("&#10003; Availability resumed successfully! You are now eligible for nearby dispatch.");
+        loadDonorProfile();
+      } catch (err) {
+        console.error("Resume failed:", err);
+      }
+    }
+
+    async function loadPassportAndBadges() {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        const [passRes, badgeRes] = await Promise.all([
+          fetch("/api/donor/passport", { headers: { "Authorization": `Bearer ${token}` } }),
+          fetch("/api/donor/badges-and-rewards", { headers: { "Authorization": `Bearer ${token}` } })
+        ]);
+
+        const passData = await passRes.json();
+        const badgeData = await badgeRes.json();
+
+        if (passRes.ok) {
+          document.getElementById("passportDonorName").textContent = passData.donor_name;
+          document.getElementById("passportIdDisplay").textContent = `${passData.passport_id} · ${passData.issued_by}`;
+          document.getElementById("passportBloodGroup").textContent = `🩸 ${passData.blood_group}`;
+          document.getElementById("passportTierBadge").textContent = passData.tier.toUpperCase();
+          document.getElementById("passportTotalDonations").textContent = passData.total_donations;
+          document.getElementById("passportLivesSaved").textContent = passData.estimated_lives_saved;
+          document.getElementById("passportVerificationSeal").textContent = passData.verification_status.toUpperCase();
+          document.getElementById("passportAuthCode").textContent = passData.passport_verification_code;
+        }
+
+        if (badgeRes.ok) {
+          const container = document.getElementById("badgesContainer");
+          const badges = badgeData.badges || [];
+          if (badges.length === 0) {
+            container.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">No milestone badges unlocked yet. Complete your first donation to earn the 'First Pulse' badge!</div>`;
+          } else {
+            container.innerHTML = badges.map(b => `
+              <div style="padding:16px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); display:flex; gap:12px; align-items:center;">
+                <div style="font-size:32px;">${b.icon || '&#127941;'}</div>
+                <div>
+                  <div style="font-weight:700; color:var(--text-primary); font-size:14px;">${b.title}</div>
+                  <div style="font-size:12px; color:var(--text-secondary);">${b.desc}</div>
+                </div>
+              </div>
+            `).join("");
+          }
+
+          if (badgeData.privacy_settings) {
+            document.getElementById("publicLeaderboardConsent").checked = badgeData.privacy_settings.public_leaderboard_consent;
+            document.getElementById("liveTrackingConsent").checked = badgeData.privacy_settings.live_tracking_consent;
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load passport:", err);
+      }
+    }
+
+    async function savePrivacySettings() {
+      const token = getToken();
+      if (!token) return;
+
+      const payload = {
+        public_leaderboard_consent: document.getElementById("publicLeaderboardConsent").checked,
+        live_tracking_consent: document.getElementById("liveTrackingConsent").checked
+      };
+
+      try {
+        await fetch("/api/donor/privacy-settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.error("Privacy settings save failed:", err);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // INITIALIZATION
+    // ---------------------------------------------------------
+    document.addEventListener("DOMContentLoaded", () => {
+      // 1. Critical modules load immediately so dashboard is instantly usable
+      loadDonorProfile();
+      loadEmergencyRequests();
+
+      // 2. Secondary non-critical widgets load asynchronously in background
+      setTimeout(() => {
+        Promise.allSettled([
+          loadDonationHistory(),
+          loadNotifications(),
+          loadPassportAndBadges(),
+          loadDocuments()
+        ]);
+      }, 150);
+
+      // Poll requests and notifications every 20 seconds
+      setInterval(() => {
+        loadEmergencyRequests();
+        loadNotifications();
+      }, 20000);
+
+      // WebSocket live updates - authenticated with the existing JWT
+      if (typeof io === "function") {
+        const token = getToken();
+
+        if (!token) {
+          console.warn("Socket.IO not connected: JWT token missing.");
+        } else {
+          try {
+            const socket = io({
+              auth: { token: token }
+            });
+
+            socket.on("connect", () => {
+              console.log("Donor Socket.IO connected:", socket.id);
+            });
+
+            socket.on("connect_error", (error) => {
+              console.error("Donor Socket.IO connection failed:", error.message);
+            });
+
+            socket.on("new_request", () => {
+              loadEmergencyRequests();
+              loadNotifications();
+            });
+
+            socket.on("new_notification", () => {
+              loadNotifications();
+            });
+          } catch (e) {
+            console.warn("Socket.IO connection optional:", e);
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

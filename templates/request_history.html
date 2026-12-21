@@ -1,0 +1,768 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <!-- Early Theme Init Script to Eliminate FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('redpulse_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#a9142a">
+
+  <title>RedPulse | My Request History</title>
+
+  <style>
+    :root {
+      --red: #b51e35;
+      --red-dark: #861329;
+      --red-light: #fff0f2;
+      --ink: #202637;
+      --muted: #70798b;
+      --bg: #f5f7fb;
+      --white: #fff;
+      --border: #e8ebf2;
+      --green: #15835c;
+      --green-light: #e8f7f0;
+      --orange: #c86811;
+      --orange-light: #fef5ea;
+      --shadow: 0 12px 36px rgba(32, 38, 55, .07);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      line-height: 1.55;
+    }
+
+    button, a {
+      font: inherit;
+      text-decoration: none;
+    }
+
+    .topbar {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 12px 6%;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 22px;
+      font-weight: 850;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: linear-gradient(140deg, #d52d48, #941127);
+      border-radius: 12px;
+      font-size: 22px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 850;
+      letter-spacing: -.6px;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      transition: all .2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #f0f3f8;
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #106b49;
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+
+    .request-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      transition: transform .15s;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .blood-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 850;
+      color: var(--red-dark);
+      background: var(--red-light);
+      padding: 6px 14px;
+      border-radius: 10px;
+    }
+
+    .status-badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .status-pending {
+      background: var(--orange-light);
+      color: var(--orange);
+    }
+
+    .status-matched {
+      background: var(--green-light);
+      color: var(--green);
+    }
+
+    .status-completed {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .status-cancelled {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .card-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      font-size: 14px;
+      color: #4b5563;
+      margin-bottom: 18px;
+    }
+
+    .meta-item strong {
+      color: var(--ink);
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      margin-bottom: 2px;
+    }
+
+    /* Accepted Donor Details Panel */
+    .donor-panel {
+      margin-top: 18px;
+      padding: 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      border-left: 5px solid var(--green);
+    }
+
+    .donor-panel h4 {
+      margin: 0 0 10px;
+      color: var(--green);
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .donor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .tracking-action {
+      margin-top: 14px;
+    }
+
+    .tracking-action a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      background: var(--white);
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 14px 22px;
+      border-radius: 12px;
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 1000;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,.15);
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 12px 4%;
+        flex-wrap: wrap;
+      }
+
+      .container {
+        padding: 0 14px;
+      }
+
+      .request-card {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- REDPULSE_TEMPLATE_TEST_123 -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">❤️</div>
+      <div>Red<span>Pulse</span></div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:12px;">
+      <button class="theme-toggle-btn on-light-surface"
+              data-theme-toggle
+              type="button"
+              aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+
+      <a class="btn btn-secondary" href="/user-dashboard">
+        ← New Request Dashboard
+      </a>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <div class="header-bar">
+      <div>
+        <h1>My Blood Requests</h1>
+        <p style="color: var(--muted); margin: 4px 0 0; font-size: 14px;">
+          Track emergency matching status, connect with accepted donors,
+          and confirm donation completion.
+        </p>
+      </div>
+
+      <button class="btn btn-secondary" onclick="loadRequests()">
+        ↻ Refresh
+      </button>
+    </div>
+
+    <div id="requestsList">
+      Loading your blood requests…
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+
+    function showToast(text, isError = false) {
+      const t = document.getElementById("toast");
+
+      t.textContent = text;
+      t.style.background = isError ? "#b51e35" : "#15835c";
+      t.style.display = "block";
+
+      setTimeout(() => {
+        t.style.display = "none";
+      }, 3500);
+    }
+
+
+    function getToken() {
+      return localStorage.getItem("access_token") ||
+             localStorage.getItem("accessToken") ||
+             localStorage.getItem("token");
+    }
+
+
+    async function loadRequests() {
+
+      const token = getToken();
+
+      if (!token) {
+        window.location.href = "/login-page";
+        return;
+      }
+
+      const container = document.getElementById("requestsList");
+
+      try {
+
+        const res = await fetch("/api/my-requests", {
+          headers: {
+            "Authorization": "Bearer " + token
+          }
+        });
+
+        if (res.status === 401) {
+          window.location.href = "/login-page";
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error("Unable to retrieve request history");
+        }
+
+        const data = await res.json();
+        const requests = data.requests || [];
+
+        if (requests.length === 0) {
+
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">📋</div>
+              <h3>No blood requests submitted yet</h3>
+
+              <p style="color: var(--muted); max-width: 400px; margin: 0 auto 20px;">
+                You haven't requested any emergency blood units yet.
+                Submit a request anytime from your dashboard.
+              </p>
+
+              <a class="btn btn-primary" href="/user-dashboard">
+                ＋ Request Blood Now
+              </a>
+            </div>
+          `;
+
+          return;
+        }
+
+
+        let html = "";
+
+        for (const r of requests) {
+
+          const requestStatus = String(r.status || "")
+            .trim()
+            .toLowerCase();
+
+          const statusClass = "status-" + (requestStatus || "pending");
+
+          const acceptedDonor = r.accepted_donor;
+
+          const donorStatus = String(acceptedDonor?.status || "")
+            .trim()
+            .toLowerCase();
+
+          // Display tracking only for an active matched request.
+          const showTracking =
+            requestStatus === "matched" &&
+            acceptedDonor !== null &&
+            acceptedDonor !== undefined &&
+            donorStatus !== "completed";
+
+          html += `
+
+            <div class="request-card" id="req-card-${r.id}">
+
+              <div class="card-top">
+
+                <div class="blood-badge">
+                  <span>🩸</span>
+                  ${r.blood_group}
+                  (${r.units} ${r.units > 1 ? "Units" : "Unit"})
+                </div>
+
+                <div class="status-badge ${statusClass}">
+                  ${r.status}
+                </div>
+
+              </div>
+
+
+              <div class="card-meta">
+
+                <div class="meta-item">
+                  <strong>Location / Hospital</strong>
+                  <span>📍 ${r.location || "Not specified"}</span>
+                </div>
+
+                <div class="meta-item">
+                  <strong>Priority</strong>
+                  <span style="text-transform: capitalize;">
+                    ${r.priority || "Normal"}
+                  </span>
+                </div>
+
+                <div class="meta-item">
+                  <strong>Requested On</strong>
+                  <span>${r.created_at || "Recent"}</span>
+                </div>
+
+                ${r.completed_at ? `
+                  <div class="meta-item">
+                    <strong>Completed On</strong>
+                    <span style="color: var(--green);">
+                      ✓ ${r.completed_at}
+                    </span>
+                  </div>
+                ` : ""}
+
+              </div>
+
+
+              <!-- Accepted Donor Details -->
+
+              ${acceptedDonor ? `
+
+                <div class="donor-panel">
+
+                  <h4>
+                    ✅ Accepted Donor Details for Coordination
+                  </h4>
+
+                  <div class="donor-grid">
+
+                    <div>
+                      <strong>Donor Name:</strong>
+                      ${acceptedDonor.donor_name}
+                    </div>
+
+                    <div>
+                      <strong>Contact Phone:</strong>
+
+                      <a href="tel:${acceptedDonor.phone}"
+                         style="color: var(--green); font-weight: 700;">
+                        📞 ${acceptedDonor.phone}
+                      </a>
+                    </div>
+
+                    <div>
+                      <strong>Blood Group:</strong>
+                      ${acceptedDonor.blood_group}
+                    </div>
+
+                    <div>
+                      <strong>Status:</strong>
+                      ${donorStatus === "completed"
+                        ? "Donation Completed"
+                        : "Accepted & Coordinating"}
+                    </div>
+
+                  </div>
+
+
+                  <p style="font-size: 12px; color: var(--muted); margin: 10px 0 0;">
+                    Please contact the donor directly to confirm arrival
+                    at the hospital or blood bank.
+                  </p>
+
+
+                  <!-- LIVE TRACKING BUTTON -->
+
+                  ${showTracking ? `
+
+                    <div class="tracking-action">
+
+                      <a href="/live-tracking?request_id=${encodeURIComponent(r.id)}"
+                         class="btn btn-success">
+
+                        📍 Track Assigned Donor
+
+                      </a>
+
+                    </div>
+
+                  ` : ""}
+
+                </div>
+
+              ` : (requestStatus === "pending" ? `
+
+                <p style="font-size: 13px; color: var(--orange); margin: 8px 0 0;">
+                  ⏳ RedPulse is matching compatible nearby donors.
+                  You will see donor contact information here immediately
+                  upon acceptance.
+                </p>
+
+              ` : "")}
+
+
+              <!-- Actions -->
+
+              <div class="card-actions">
+
+                ${requestStatus === "matched" && acceptedDonor ? `
+
+                  <button class="btn btn-success"
+                          onclick="confirmCompletion(${acceptedDonor.donation_id})">
+
+                    ✓ Confirm Donation Completed
+
+                  </button>
+
+                ` : ""}
+
+
+                ${requestStatus === "pending" ? `
+
+                  <button class="btn btn-danger"
+                          onclick="cancelRequest(${r.id})">
+
+                    ✕ Cancel Request
+
+                  </button>
+
+                ` : ""}
+
+              </div>
+
+            </div>
+
+          `;
+        }
+
+
+        container.innerHTML = html;
+
+      } catch (err) {
+
+        console.error("Request history error:", err);
+
+        container.innerHTML = `
+          <div class="empty-state">
+            <p style="color: red;">
+              Failed to load request history. Please try again.
+            </p>
+          </div>
+        `;
+
+      }
+
+    }
+
+
+    // CONFIRM DONATION COMPLETION
+
+    async function confirmCompletion(donationId) {
+
+      if (!confirm(
+        "Are you sure you want to confirm that this donation was completed? " +
+        "This will record completion and activate the donor's 90-day rest period."
+      )) {
+        return;
+      }
+
+      const token = getToken();
+
+      try {
+
+        const res = await fetch(`/api/donation/${donationId}/complete`, {
+
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+
+          body: JSON.stringify({
+            units_donated: 1
+          })
+
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+
+          showToast(data.message || "Donation confirmed as completed!");
+
+          loadRequests();
+
+        } else {
+
+          showToast(data.error || "Failed to confirm donation", true);
+
+        }
+
+      } catch (err) {
+
+        console.error("Completion error:", err);
+
+        showToast("Network error occurred", true);
+
+      }
+
+    }
+
+
+    // CANCEL BLOOD REQUEST
+
+    async function cancelRequest(requestId) {
+
+      const reason = prompt(
+        "Please provide a reason for cancelling this blood request:"
+      );
+
+      if (reason === null) return;
+
+      const token = getToken();
+
+      try {
+
+        const res = await fetch(`/api/request/${requestId}/cancel`, {
+
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+
+          body: JSON.stringify({
+            reason: reason || "Cancelled by requester"
+          })
+
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+
+          showToast(data.message || "Blood request cancelled.");
+
+          loadRequests();
+
+        } else {
+
+          showToast(data.error || "Failed to cancel request", true);
+
+        }
+
+      } catch (err) {
+
+        console.error("Cancellation error:", err);
+
+        showToast("Network error occurred", true);
+
+      }
+
+    }
+
+
+    document.addEventListener("DOMContentLoaded", loadRequests);
+
+  </script>
+
+</body>
+</html>

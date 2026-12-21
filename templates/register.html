@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Early Theme Init Script to Eliminate FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('redpulse_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563EB">
+  <title>REDPULSE — Register | Connect & Save Lives</title>
+  <meta name="description" content="Create your REDPULSE account. Join volunteer blood donors, requesters, and healthcare facilities connecting lives through rapid coordination.">
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =========================================================
+       HEALTHCARE DESIGN SYSTEM & COLOUR TOKENS
+       ========================================================= */
+    :root {
+      /* Primary Royal Blue Palette */
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-dark: #1E40AF;
+      --primary-light: #DBEAFE;
+      --primary-50: #EFF6FF;
+
+      /* Sidebar & Deep Blue Gradient */
+      --sidebar-start: #1D4ED8;
+      --sidebar-mid: #1E40AF;
+      --sidebar-end: #172554;
+
+      /* Secondary Teal Accent */
+      --teal-500: #14B8A6;
+      --teal-600: #0D9488;
+      --teal-50: #F0FDFA;
+
+      /* Background & Neutral Surfaces */
+      --page-bg: #F0F7FF;
+      --card-bg: #FFFFFF;
+      --border-color: #CBD5E1;
+      --border-focus: #2563EB;
+      --border-light: #E2E8F0;
+
+      /* Typography */
+      --text-heading: #172554;
+      --text-body: #1E293B;
+      --text-label: #334155;
+      --text-muted: #64748B;
+      --text-placeholder: #94A3B8;
+
+      /* State Feedback */
+      --success-text: #15803D;
+      --success-bg: #DCFCE7;
+      --success-border: #86EFAC;
+
+      --error-text: #B91C1C;
+      --error-bg: #FEE2E2;
+      --error-border: #FCA5A5;
+
+      /* Radii & Shadows */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-card: 0 18px 45px -10px rgba(37, 99, 235, 0.12), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --shadow-focus: 0 0 0 3.5px rgba(37, 99, 235, 0.18);
+
+      --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--page-bg);
+      background-image: 
+        radial-gradient(circle at 10% 15%, rgba(37, 99, 235, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 90% 85%, rgba(20, 184, 166, 0.07) 0%, transparent 40%),
+        linear-gradient(180deg, #F0F7FF 0%, #FFFFFF 100%);
+      color: var(--text-body);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Outer Wrapper */
+    .register-container {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      min-height: 680px;
+      margin: auto;
+    }
+
+    /* =========================================================
+       LEFT SIDEBAR / BRANDING PANEL
+       ========================================================= */
+    .sidebar-panel {
+      background: linear-gradient(155deg, var(--sidebar-start) 0%, var(--sidebar-mid) 48%, var(--sidebar-end) 100%);
+      color: #FFFFFF;
+      padding: 44px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative background circles */
+    .sidebar-panel::before {
+      content: '';
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.22) 0%, transparent 70%);
+      top: -70px;
+      right: -70px;
+      pointer-events: none;
+    }
+
+    .sidebar-panel::after {
+      content: '';
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%);
+      bottom: -90px;
+      left: -90px;
+      pointer-events: none;
+    }
+
+    .sidebar-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Brand Header */
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #FFFFFF;
+      width: fit-content;
+    }
+
+    .brand-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .brand-title span {
+      color: #93C5FD;
+    }
+
+    .sidebar-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(20, 184, 166, 0.2);
+      border: 1px solid rgba(20, 184, 166, 0.4);
+      color: #A7F3D0;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      width: fit-content;
+    }
+
+    .sidebar-heading {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.6px;
+      color: #FFFFFF;
+    }
+
+    .sidebar-heading span {
+      color: #67E8F9;
+    }
+
+    .sidebar-desc {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #DBEAFE;
+    }
+
+    /* Feature Pillars */
+    .feature-pillars {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    .pillar-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      backdrop-filter: blur(4px);
+    }
+
+    .pillar-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      color: #E0E7FF;
+    }
+
+    .pillar-text h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 2px;
+    }
+
+    .pillar-text p {
+      font-size: 12px;
+      color: #BFDBFE;
+      line-height: 1.4;
+    }
+
+    /* Sidebar Footer / Trust Note */
+    .sidebar-footer {
+      position: relative;
+      z-index: 1;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .trust-badge-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--teal-500);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .trust-text {
+      font-size: 12.5px;
+      color: #E0E7FF;
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       RIGHT PANEL: REGISTRATION FORM
+       ========================================================= */
+    .form-panel {
+      padding: 44px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--card-bg);
+      overflow-y: auto;
+    }
+
+    .form-header {
+      margin-bottom: 24px;
+    }
+
+    .form-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--text-heading);
+      margin-bottom: 6px;
+    }
+
+    .form-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .form-subtitle a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .form-subtitle a:hover {
+      text-decoration: underline;
+    }
+
+    /* Section Divider */
+    .form-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin: 22px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-light);
+    }
+
+    /* Role Selection Segment */
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .role-option {
+      position: relative;
+    }
+
+    .role-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .role-card-ui {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-light);
+      background: #FAFCFF;
+      cursor: pointer;
+      transition: var(--transition);
+      height: 100%;
+    }
+
+    .role-icon-box {
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .role-label-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-label);
+    }
+
+    .role-option input[type="radio"]:checked + .role-card-ui {
+      background: var(--primary-50);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .role-option input[type="radio"]:checked + .role-card-ui .role-label-text {
+      color: var(--primary-dark);
+    }
+
+    .role-option input[type="radio"]:focus-visible + .role-card-ui {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Grid layout for two inputs per row */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-label);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field-label .req {
+      color: #DC2626;
+      margin-left: 2px;
+    }
+
+    .field-label .opt {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Inputs with Embedded Icons */
+    .input-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon-left {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      font-size: 13.5px;
+      font-family: var(--font-main);
+      color: var(--text-body);
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+      outline: none;
+    }
+
+    .form-input.no-icon {
+      padding-left: 12px;
+    }
+
+    .form-input::placeholder {
+      color: var(--text-placeholder);
+    }
+
+    .form-input:hover {
+      border-color: #94A3B8;
+    }
+
+    .form-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: var(--shadow-focus);
+      background: #FFFFFF;
+    }
+
+    .form-input.is-invalid {
+      border-color: #DC2626;
+      background: #FFFBFB;
+    }
+
+    .form-input.is-invalid:focus {
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+
+    /* Mobile Number with Country Code */
+    .phone-input-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .country-code-pill {
+      background: #F1F5F9;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-label);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    /* Select Dropdowns */
+    .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: var(--font-main);
+      color: var(--text-body);
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      outline: none;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .form-select:hover {
+      border-color: #94A3B8;
+    }
+
+    .form-select:focus {
+      border-color: var(--border-focus);
+      box-shadow: var(--shadow-focus);
+    }
+
+    /* Password Action Toggle */
+    .pwd-toggle-btn {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .pwd-toggle-btn:hover {
+      color: var(--text-body);
+      background: #F1F5F9;
+    }
+
+    .pwd-toggle-btn:focus-visible {
+      outline: 2px solid var(--primary);
+    }
+
+    /* Password Strength Bar */
+    .password-strength-box {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .strength-track {
+      height: 4px;
+      background: #E2E8F0;
+      border-radius: 2px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .strength-segment {
+      height: 100%;
+      background: transparent;
+      transition: background 0.25s ease;
+    }
+
+    .strength-caption {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .strength-level {
+      font-weight: 700;
+    }
+
+    /* Field Level Error Message */
+    .field-feedback {
+      font-size: 11.5px;
+      color: #DC2626;
+      margin-top: 4px;
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .field-feedback.active {
+      display: flex;
+    }
+
+    /* Dynamic Donor Box */
+    .donor-profile-box {
+      background: #F8FAFC;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: block;
+      transition: var(--transition);
+    }
+
+    .donor-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .donor-box-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Checkbox & Consent */
+    .checkbox-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 16px 0 18px;
+    }
+
+    .form-checkbox {
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      border-radius: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checkbox-label {
+      font-size: 12.5px;
+      color: var(--text-label);
+      line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .checkbox-label a {
+      color: var(--primary);
+      text-decoration: underline;
+      font-weight: 600;
+    }
+
+    /* Status Alert Banner */
+    .status-alert {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      line-height: 1.4;
+    }
+
+    .status-alert.error {
+      display: flex;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    .status-alert.success {
+      display: flex;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    /* Action Buttons */
+    .btn-submit {
+      width: 100%;
+      padding: 12px 20px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-main);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      transition: var(--transition);
+      user-select: none;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--primary-hover);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-submit:active:not(:disabled) {
+      transform: translateY(0);
+      background: var(--primary-dark);
+    }
+
+    .btn-submit:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.4);
+      outline-offset: 2px;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Loading Spinner */
+    .btn-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .footer-login-cta {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .footer-login-cta a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .footer-login-cta a:hover {
+      text-decoration: underline;
+    }
+
+    /* =========================================================
+       RESPONSIVE BREAKPOINTS (TABLETS & PHONES)
+       ========================================================= */
+    @media (max-width: 900px) {
+      body {
+        padding: 12px;
+      }
+
+      .register-container {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        border-radius: var(--radius-md);
+      }
+
+      .sidebar-panel {
+        padding: 28px 24px;
+      }
+
+      .sidebar-heading {
+        font-size: 24px;
+      }
+
+      .feature-pillars {
+        display: none; /* Collapse decorative feature pillars on mobile to save vertical space */
+      }
+
+      .form-panel {
+        padding: 28px 22px;
+      }
+
+      .role-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .form-panel {
+        padding: 22px 16px;
+      }
+
+      .form-title {
+        font-size: 22px;
+      }
+    }
+
+    /* REGISTRATION DARK MODE OVERRIDES */
+    [data-theme="dark"] {
+      --page-bg: #0B1220;
+      --card-bg: #111C2E;
+      --border-color: #334155;
+      --border-light: #1E293B;
+      --border-focus: #3B82F6;
+      --text-heading: #F1F5F9;
+      --text-body: #CBD5E1;
+      --text-label: #F1F5F9;
+      --text-muted: #94A3B8;
+      --text-placeholder: #94A3B8;
+      --primary: #3B82F6;
+      --primary-hover: #2563EB;
+      --primary-dark: #60A5FA;
+      --shadow-card: 0 18px 45px rgba(0, 0, 0, 0.28);
+    }
+
+    [data-theme="dark"] body {
+      background-color: #0B1220;
+      background-image:
+        radial-gradient(ellipse at 10% 10%, rgba(59, 130, 246, 0.08), transparent 45%),
+        radial-gradient(ellipse at 90% 90%, rgba(59, 130, 246, 0.05), transparent 45%),
+        linear-gradient(180deg, #0B1220 0%, #0B1220 100%);
+      color: #CBD5E1;
+    }
+
+    [data-theme="dark"] .role-card-ui {
+      background: #16243C;
+      border-color: #334155;
+      color: #F1F5F9;
+    }
+
+    [data-theme="dark"] .form-input,
+    [data-theme="dark"] .form-select {
+      background-color: #111C2E;
+      color: #F1F5F9;
+      border-color: #334155;
+    }
+
+    [data-theme="dark"] .form-input:focus,
+    [data-theme="dark"] .form-select:focus {
+      background-color: #111C2E;
+      border-color: #3B82F6;
+      color: #F1F5F9;
+    }
+
+    [data-theme="dark"] .form-input::placeholder {
+      color: #94A3B8;
+    }
+
+    [data-theme="dark"] .form-input:invalid {
+      background-color: #211A27;
+    }
+
+    [data-theme="dark"] .form-select option {
+      background-color: #111C2E;
+      color: #F1F5F9;
+    }
+
+    [data-theme="dark"] .country-code-pill,
+    [data-theme="dark"] .pwd-toggle-btn:hover {
+      background: #16243C;
+      color: #CBD5E1;
+      border-color: #334155;
+    }
+
+    [data-theme="dark"] .strength-track {
+      background: #334155;
+    }
+
+    [data-theme="dark"] .donor-profile-box {
+      background: #16243C;
+      border-color: #475569;
+      color: #CBD5E1;
+    }
+
+    [data-theme="dark"] .donor-box-title {
+      color: #60A5FA;
+    }
+
+    [data-theme="dark"] .field-feedback {
+      color: #F87171;
+    }
+
+    /* END REGISTRATION DARK MODE OVERRIDES */
+  </style>
+</head>
+<body>
+
+  <main class="register-container" role="main">
+
+    <!-- =========================================================
+         LEFT SIDEBAR / BRANDING PANEL
+         ========================================================= -->
+    <aside class="sidebar-panel" aria-label="REDPULSE Mission Overview">
+      
+      <div class="sidebar-content">
+        <!-- Brand Header -->
+        <a href="/" class="brand-link" aria-label="REDPULSE Home">
+          <div class="brand-icon-box" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <!-- Blood drop with pulse line -->
+              <path d="M12 21.5C8.5 21.5 5.5 18.7 5.5 15C5.5 10.5 12 3 12 3C12 3 18.5 10.5 18.5 15C18.5 18.7 15.5 21.5 12 21.5Z" fill="#F43F5E"/>
+              <path d="M9.5 14.5H11L12 12.5L13.5 16.5L14.5 14.5H16" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="brand-title">RED<span>PULSE</span></div>
+        </a>
+
+        <button class="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+        <div class="sidebar-tag">
+          <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10B981;"></span>
+          Healthcare Network
+        </div>
+
+        <div>
+          <h1 class="sidebar-heading">
+            Be a Hero.<br><span>Save a Life.</span>
+          </h1>
+          <p class="sidebar-desc" style="margin-top:10px;">
+            Your blood donation can be the critical lifeline someone is desperately waiting for. Join thousands of compassionate volunteers connecting emergency needs with rapid care.
+          </p>
+        </div>
+
+        <!-- Key Pillars -->
+        <div class="feature-pillars">
+          <div class="pillar-item">
+            <div class="pillar-icon">⚡</div>
+            <div class="pillar-text">
+              <h4>Rapid Biological Matching</h4>
+              <p>Notifies biologically compatible donors within minutes of an emergency dispatch.</p>
+            </div>
+          </div>
+
+          <div class="pillar-item">
+            <div class="pillar-icon">🛡️</div>
+            <div class="pillar-text">
+              <h4>90-Day Donor Protection</h4>
+              <p>Automated clinical cooldown safeguards donor recovery after confirmed completion.</p>
+            </div>
+          </div>
+
+          <div class="pillar-item">
+            <div class="pillar-icon">🔒</div>
+            <div class="pillar-text">
+              <h4>Private & Verified</h4>
+              <p>Contact details are shared strictly upon authorized request acceptance.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Trust Note at Bottom -->
+      <div class="sidebar-footer">
+        <div class="trust-badge-icon" aria-hidden="true">✓</div>
+        <div class="trust-text">
+          Every eligible donor can make a difference.
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- =========================================================
+         RIGHT PANEL: REGISTRATION FORM
+         ========================================================= -->
+    <section class="form-panel" aria-label="Account Registration Form">
+      
+      <div class="form-header">
+        <h2 class="form-title">Create Your REDPULSE Account</h2>
+        <p class="form-subtitle">
+          Join our community and help connect blood donors with people in need.
+        </p>
+      </div>
+
+      <!-- Status Alert Banner -->
+      <div id="statusAlert" class="status-alert" role="alert" aria-live="polite">
+        <span id="statusIcon" aria-hidden="true">⚠️</span>
+        <span id="statusMessage"></span>
+      </div>
+
+      <form id="registerForm" novalidate>
+
+        <!-- 1. ACCOUNT TYPE SELECTION -->
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="field-label">
+            <span>Select Account Role <span class="req">*</span></span>
+          </label>
+          <div class="role-grid" role="radiogroup" aria-label="Account Role">
+            
+            <label class="role-option">
+              <input type="radio" name="role" value="donor" checked>
+              <div class="role-card-ui">
+                <div class="role-icon-box">🩸</div>
+                <div class="role-label-text">Donor</div>
+              </div>
+            </label>
+
+            <label class="role-option">
+              <input type="radio" name="role" value="user">
+              <div class="role-card-ui">
+                <div class="role-icon-box">🙋</div>
+                <div class="role-label-text">Requester</div>
+              </div>
+            </label>
+
+            <label class="role-option">
+              <input type="radio" name="role" value="hospital">
+              <div class="role-card-ui">
+                <div class="role-icon-box">🏥</div>
+                <div class="role-label-text">Hospital</div>
+              </div>
+            </label>
+
+            <label class="role-option">
+              <input type="radio" name="role" value="blood_bank">
+              <div class="role-card-ui">
+                <div class="role-icon-box">🧪</div>
+                <div class="role-label-text">Blood Bank</div>
+              </div>
+            </label>
+
+          </div>
+        </div>
+
+        <!-- 2. PERSONAL INFORMATION SECTION -->
+        <div class="form-section-title">Personal Information</div>
+
+        <div class="form-group">
+          <label for="fullName" class="field-label">
+            <span>Full Name <span class="req">*</span></span>
+          </label>
+          <div class="input-container">
+            <span class="input-icon-left" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            <input 
+              type="text" 
+              id="fullName" 
+              name="name" 
+              class="form-input" 
+              placeholder="e.g. Rahul Sharma" 
+              required
+              autocomplete="name"
+            >
+          </div>
+          <div id="nameError" class="field-feedback">Please enter your full name.</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="emailAddress" class="field-label">
+              <span>Email Address <span class="req">*</span></span>
+            </label>
+            <div class="input-container">
+              <span class="input-icon-left" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+              </span>
+              <input 
+                type="email" 
+                id="emailAddress" 
+                name="email" 
+                class="form-input" 
+                placeholder="name@example.com" 
+                required
+                autocomplete="email"
+              >
+            </div>
+            <div id="emailError" class="field-feedback">Enter a valid email address.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="phoneNumber" class="field-label">
+              <span>Mobile Number <span class="opt">(For emergency alerts)</span></span>
+            </label>
+            <div class="phone-input-group">
+              <div class="country-code-pill">+91</div>
+              <div class="input-container" style="flex:1;">
+                <input 
+                  type="tel" 
+                  id="phoneNumber" 
+                  name="phone" 
+                  class="form-input no-icon" 
+                  placeholder="98765 43210" 
+                  autocomplete="tel-national"
+                  maxlength="14"
+                >
+              </div>
+            </div>
+            <div id="phoneError" class="field-feedback">Enter a valid 10-digit mobile number.</div>
+          </div>
+        </div>
+
+        <!-- 3. CONDITIONAL DONOR PROFILE SECTION -->
+        <div id="donorSection" class="donor-profile-box">
+          <div class="donor-box-header">
+            <div class="donor-box-title">
+              <span>🩸</span> Blood Donor Information
+            </div>
+            <span style="font-size:11px; color:var(--text-muted);">Required for Donor matching</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bloodGroup" class="field-label">
+                <span>Blood Group <span class="req">*</span></span>
+              </label>
+              <select id="bloodGroup" name="blood_group" class="form-select">
+                <option value="O+">O Positive (O+)</option>
+                <option value="O-">O Negative (O-) — Universal Donor</option>
+                <option value="A+">A Positive (A+)</option>
+                <option value="A-">A Negative (A-)</option>
+                <option value="B+">B Positive (B+)</option>
+                <option value="B-">B Negative (B-)</option>
+                <option value="AB+">AB Positive (AB+) — Universal Recipient</option>
+                <option value="AB-">AB Negative (AB-)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="donorAge" class="field-label">
+                <span>Age <span class="req">*</span> <span class="opt">(18–65)</span></span>
+              </label>
+              <input 
+                type="number" 
+                id="donorAge" 
+                name="age" 
+                class="form-input no-icon" 
+                min="18" 
+                max="65" 
+                value="25"
+                placeholder="Years"
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. CONDITIONAL FACILITY PROFILE SECTION -->
+        <div id="facilitySection" class="donor-profile-box" style="display:none;">
+          <div class="donor-box-header">
+            <div class="donor-box-title" id="facilitySectionTitle">
+              Hospital Information
+            </div>
+            <span style="font-size:11px; color:var(--text-muted);">
+              Required for facility accounts
+            </span>
+          </div>
+
+          <div class="form-group">
+            <label for="facilitySelect" class="field-label">
+              <span id="facilitySelectLabel">Choose Existing Hospital (Optional)</span>
+            </label>
+            <select
+              id="facilitySelect"
+              class="form-select"
+              disabled
+            >
+              <option value="">Select a city first</option>
+            </select>
+            <small
+              id="facilityLookupStatus"
+              style="display:block; margin-top:6px; color:var(--text-muted);"
+              role="status"
+            >
+              Select country, state, district and city to find existing facilities.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="facilityName" class="field-label">
+              <span id="facilityNameLabel">Hospital Name <span class="req">*</span></span>
+            </label>
+            <input
+              type="text"
+              id="facilityName"
+              name="facility_name"
+              class="form-input no-icon"
+              placeholder="Enter registered facility name"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="facilityContact" class="field-label">
+              <span>Official Contact Number <span class="req">*</span></span>
+            </label>
+            <input
+              type="tel"
+              id="facilityContact"
+              name="facility_contact"
+              class="form-input no-icon"
+              placeholder="Enter facility contact number"
+              maxlength="14"
+            >
+          </div>
+
+          <input type="hidden" id="facilityAddress" value="">
+          <input type="hidden" id="facilitySourceId" value="">
+        </div>
+
+        <!-- 5. SHARED LOCATION SECTION -->
+        <div id="sharedLocationSection" class="donor-profile-box">
+          <div class="donor-box-header">
+            <div class="donor-box-title" id="locationSectionTitle">
+              Location Information
+            </div>
+            <span style="font-size:11px; color:var(--text-muted);">
+              Required for location-based matching
+            </span>
+          </div>
+
+          <div id="locationStatus" class="location-status" role="status">
+            Detecting your current location?
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="donorCountry" class="field-label">
+                <span>Country <span class="req">*</span></span>
+              </label>
+              <select id="donorCountry" name="country" class="form-select" required>
+                <option value="India" selected>India</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="donorState" class="field-label">
+                <span>State <span class="req">*</span></span>
+              </label>
+              <select id="donorState" name="state" class="form-select" required>
+                <option value="">Select State</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="donorDistrict" class="field-label">
+                <span>District <span class="req">*</span></span>
+              </label>
+              <select id="donorDistrict" name="district" class="form-select" required>
+                <option value="">Select District</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="donorCity" class="field-label">
+                <span>City / Town <span class="req">*</span></span>
+              </label>
+              <select id="donorCity" name="city" class="form-select" required>
+                <option value="">Select City</option>
+              </select>
+            </div>
+          </div>
+
+          <input type="hidden" id="donorLat" name="latitude" value="">
+          <input type="hidden" id="donorLng" name="longitude" value="">
+        </div>
+
+        <!-- 4. ACCOUNT SECURITY SECTION -->
+        <div class="form-section-title">Account Security</div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password" class="field-label">
+              <span>Password <span class="req">*</span></span>
+            </label>
+            <div class="input-container">
+              <span class="input-icon-left" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+              <input 
+                type="password" 
+                id="password" 
+                name="password" 
+                class="form-input" 
+                placeholder="At least 6 characters" 
+                required
+                autocomplete="new-password"
+              >
+              <button type="button" class="pwd-toggle-btn" id="togglePasswordBtn" aria-label="Show password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Live Password Strength Meter -->
+            <div class="password-strength-box">
+              <div class="strength-track">
+                <div class="strength-segment" id="strBar1"></div>
+                <div class="strength-segment" id="strBar2"></div>
+                <div class="strength-segment" id="strBar3"></div>
+                <div class="strength-segment" id="strBar4"></div>
+              </div>
+              <div class="strength-caption">
+                <span>Strength:</span>
+                <span id="strengthText" class="strength-level">Too short</span>
+              </div>
+            </div>
+            <div id="passwordError" class="field-feedback">Password must be at least 6 characters.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword" class="field-label">
+              <span>Confirm Password <span class="req">*</span></span>
+            </label>
+            <div class="input-container">
+              <span class="input-icon-left" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+              <input 
+                type="password" 
+                id="confirmPassword" 
+                name="confirm_password" 
+                class="form-input" 
+                placeholder="Re-enter password" 
+                required
+                autocomplete="new-password"
+              >
+              <button type="button" class="pwd-toggle-btn" id="toggleConfirmBtn" aria-label="Show confirm password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <div id="confirmPasswordError" class="field-feedback">Passwords do not match.</div>
+          </div>
+        </div>
+
+        <!-- 5. TERMS & PRIVACY CONSENT -->
+        <div class="checkbox-group">
+          <input type="checkbox" id="termsConsent" class="form-checkbox" required>
+          <label for="termsConsent" class="checkbox-label">
+            I agree to the REDPULSE emergency coordination protocols and understand that biological matching assists clinical decision-making.
+          </label>
+        </div>
+
+        <!-- 6. SUBMIT BUTTON -->
+        <button type="submit" id="submitBtn" class="btn-submit">
+          <span class="btn-spinner" id="btnSpinner" aria-hidden="true"></span>
+          <span id="btnText">Create Account</span>
+        </button>
+
+      </form>
+
+      <!-- Existing User Redirection Link -->
+      <div class="footer-login-cta">
+        Already have an account? <a href="/login">Sign in here →</a>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       CLIENT-SIDE INTERACTIVITY & VALIDATION
+       ========================================================= -->
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const $ = id => document.getElementById(id);
+
+  const form = $('registerForm');
+  const submitBtn = $('submitBtn');
+  const btnSpinner = $('btnSpinner');
+  const btnText = $('btnText');
+  const statusAlert = $('statusAlert');
+  const statusIcon = $('statusIcon');
+  const statusMessage = $('statusMessage');
+
+  const nameInput = $('fullName');
+  const emailInput = $('emailAddress');
+  const phoneInput = $('phoneNumber');
+  const passwordInput = $('password');
+  const confirmPasswordInput = $('confirmPassword');
+  const termsConsent = $('termsConsent');
+
+  const donorSection = $('donorSection');
+  const facilitySection = $('facilitySection');
+  const sharedLocationSection = $('sharedLocationSection');
+  const facilityNameInput = $('facilityName');
+  const facilityContactInput = $('facilityContact');
+  const facilitySelect = $('facilitySelect');
+  const facilitySelectLabel = $('facilitySelectLabel');
+  const facilityLookupStatus = $('facilityLookupStatus');
+  const facilityAddressHidden = $('facilityAddress');
+  const facilitySourceIdHidden = $('facilitySourceId');
+  const facilitySectionTitle = $('facilitySectionTitle');
+  const facilityNameLabel = $('facilityNameLabel');
+  const locationSectionTitle = $('locationSectionTitle');
+  const roleRadios = document.querySelectorAll('input[name="role"]');
+
+  const bloodGroupSelect = $('bloodGroup');
+  const ageInput = $('donorAge');
+  const countrySelect = $('donorCountry');
+  const stateSelect = $('donorState');
+  const districtSelect = $('donorDistrict');
+  const citySelect = $('donorCity');
+  const latHidden = $('donorLat');
+  const lngHidden = $('donorLng');
+
+  let stateCities = [];
+  let gpsCoordinates = null;
+  let gpsAttempted = false;
+  let facilityRequestController = null;
+  let facilityRequestSequence = 0;
+
+  // Never use Bangalore as a default location.
+  latHidden.value = '';
+  lngHidden.value = '';
+
+  function showAlert(type, message) {
+    statusAlert.className = 'status-alert ' + type;
+    statusIcon.textContent = type === 'success' ? '✅' : '⚠️';
+    statusMessage.textContent = message;
+    statusAlert.style.display = 'flex';
+    statusAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function hideAlert() {
+    statusAlert.style.display = 'none';
+  }
+
+  function resetButton() {
+    submitBtn.disabled = false;
+    btnSpinner.style.display = 'none';
+    btnText.textContent = 'Create Account';
+  }
+
+  function locationMessage(message, type = '') {
+    const el = $('locationStatus');
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'location-status ' + type;
+  }
+
+  function normalize(value) {
+    return String(value || '').toLowerCase().replace(/[^a-z]/g, '');
+  }
+
+  function addOption(select, value, label = '') {
+    if (value && typeof value === 'object') {
+      value = value.name || value.state || value.district || value.city || '';
+    }
+
+    if (value === null || value === undefined || String(value).trim() === '') return;
+
+    value = String(value).trim();
+    label = label ? String(label) : value;
+
+    const exists = [...select.options].some(
+      option => normalize(option.value) === normalize(value)
+    );
+
+    if (!exists) select.add(new Option(label, value));
+  }
+
+  async function fetchJSON(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Location API error: ' + response.status);
+    return response.json();
+  }
+
+  function resetFacilityLookup(message = 'Select a city first.') {
+    facilityRequestSequence += 1;
+
+    if (facilityRequestController) {
+      facilityRequestController.abort();
+      facilityRequestController = null;
+    }
+
+    facilitySelect.innerHTML = '<option value="">Select a city first</option>';
+    facilitySelect.disabled = true;
+    facilityLookupStatus.textContent = message;
+
+    facilityNameInput.value = '';
+    facilityContactInput.value = '';
+    facilityAddressHidden.value = '';
+    facilitySourceIdHidden.value = '';
+  }
+
+  async function loadFacilities() {
+    const role = document.querySelector('input[name="role"]:checked')?.value || 'user';
+
+    if (role !== 'hospital' && role !== 'blood_bank') {
+      resetFacilityLookup();
+      return;
+    }
+
+    const country = countrySelect.value;
+    const state = stateSelect.value;
+    const district = districtSelect.value;
+    const city = citySelect.value;
+    const cityOption = citySelect.options[citySelect.selectedIndex];
+
+    if (!country || !state || !district || !city) {
+      resetFacilityLookup('Select country, state, district and city first.');
+      return;
+    }
+
+    // Clear the previous facility before searching the newly selected area.
+    facilityNameInput.value = '';
+    facilityContactInput.value = '';
+    facilityAddressHidden.value = '';
+    facilitySourceIdHidden.value = '';
+
+    if (facilityRequestController) {
+      facilityRequestController.abort();
+    }
+
+    const controller = new AbortController();
+    facilityRequestController = controller;
+    const requestSequence = ++facilityRequestSequence;
+
+    facilitySelect.disabled = true;
+    facilitySelect.innerHTML = '<option value="">Loading facilities?</option>';
+    facilityLookupStatus.textContent = role === 'blood_bank'
+      ? 'Searching for blood banks in the selected city?'
+      : 'Searching for hospitals in the selected city?';
+
+    const params = new URLSearchParams({
+      country,
+      state,
+      district,
+      city
+    });
+
+    let endpoint;
+    let responseKey;
+
+    if (role === 'blood_bank') {
+      endpoint = '/api/locations/blood-banks';
+      responseKey = 'blood_banks';
+    } else {
+      endpoint = '/api/locations/hospitals';
+      responseKey = 'hospitals';
+
+      if (cityOption?.dataset.placeId) {
+        params.set('city_code', cityOption.dataset.placeId);
+      }
+    }
+
+    try {
+      const response = await fetch(endpoint + '?' + params.toString(), {
+        signal: controller.signal,
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (!response.ok) {
+        throw new Error('Facility lookup failed: ' + response.status);
+      }
+
+      const data = await response.json();
+
+      if (requestSequence !== facilityRequestSequence) return;
+
+      const facilities = Array.isArray(data[responseKey])
+        ? data[responseKey]
+        : [];
+
+      facilitySelect.innerHTML = '';
+
+      const placeholder = new Option(
+        facilities.length
+          ? 'Select an existing facility (optional)'
+          : 'No existing facilities found',
+        ''
+      );
+      facilitySelect.add(placeholder);
+
+      facilities.forEach(facility => {
+        if (!facility || !facility.name) return;
+
+        const optionValue = facility.id || facility.source_id || facility.name;
+        const option = new Option(
+          facility.location
+            ? facility.name + ' ? ' + facility.location
+            : facility.name,
+          optionValue
+        );
+
+        option.dataset.name = facility.name || '';
+        option.dataset.location = facility.location || '';
+        option.dataset.contact = facility.contact || '';
+        option.dataset.lat = facility.lat ?? '';
+        option.dataset.lng = facility.lng ?? '';
+        option.dataset.source = facility.source || '';
+        option.dataset.sourceId = facility.source_id || '';
+
+        facilitySelect.add(option);
+      });
+
+      const hasResults = facilitySelect.options.length > 1;
+      facilitySelect.disabled = !hasResults;
+
+      facilityLookupStatus.textContent = hasResults
+        ? facilities.length + ' facility result(s) found. Select one or enter details manually.'
+        : 'No mapped facilities found in this city. You can enter the details manually.';
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      if (requestSequence !== facilityRequestSequence) return;
+
+      console.error('Facility lookup error:', error);
+      facilitySelect.innerHTML = '<option value="">Facility lookup unavailable</option>';
+      facilitySelect.disabled = true;
+      facilityLookupStatus.textContent =
+        'Could not load existing facilities. You can enter the details manually.';
+    }
+  }
+
+  function onFacilitySelected() {
+    const option = facilitySelect.options[facilitySelect.selectedIndex];
+
+    if (!option || !option.value) {
+      facilityNameInput.value = '';
+      facilityContactInput.value = '';
+      facilityAddressHidden.value = '';
+      facilitySourceIdHidden.value = '';
+      return;
+    }
+
+    facilityNameInput.value = option.dataset.name || '';
+    facilityContactInput.value = option.dataset.contact || '';
+    facilityAddressHidden.value = option.dataset.location || '';
+    facilitySourceIdHidden.value = option.dataset.sourceId || '';
+
+    const lat = Number(option.dataset.lat);
+    const lng = Number(option.dataset.lng);
+
+    if (option.dataset.lat !== '' && Number.isFinite(lat) &&
+        option.dataset.lng !== '' && Number.isFinite(lng)) {
+      latHidden.value = String(lat);
+      lngHidden.value = String(lng);
+    }
+  }
+
+  facilitySelect.addEventListener('change', onFacilitySelected);
+
+  async function loadCountries() {
+    try {
+      const data = await fetchJSON('/api/locations/countries');
+      const countries = data.countries || ['India'];
+
+      countrySelect.innerHTML = '<option value="">Select Country</option>';
+      countries.forEach(country => addOption(countrySelect, country));
+      addOption(countrySelect, 'India');
+      countrySelect.value = 'India';
+    } catch (error) {
+      countrySelect.innerHTML = '<option value="India">India</option>';
+      countrySelect.value = 'India';
+    }
+  }
+
+  async function loadStates(country, detectedState = '') {
+    stateSelect.innerHTML = '<option value="">Select State</option>';
+    districtSelect.innerHTML = '<option value="">Select District</option>';
+    citySelect.innerHTML = '<option value="">Select City</option>';
+    stateCities = [];
+
+    try {
+      const data = await fetchJSON(
+        '/api/locations/states?country=' + encodeURIComponent(country)
+      );
+
+      (data.states || []).forEach(item => {
+        const name = typeof item === 'string' ? item : item.name;
+        if (name) addOption(stateSelect, name);
+      });
+
+      if (detectedState) {
+        addOption(stateSelect, detectedState);
+        const match = [...stateSelect.options].find(
+          option => normalize(option.value) === normalize(detectedState)
+        );
+        if (match) stateSelect.value = match.value;
+      }
+
+      if (stateSelect.value) {
+        await loadDistrictsAndCities(country, stateSelect.value);
+      }
+    } catch (error) {
+      console.error('State loading error:', error);
+      locationMessage('Could not load states. Please try again.', 'error');
+    }
+  }
+
+  async function loadDistrictsAndCities(
+    country, state, detectedDistrict = '', detectedCity = ''
+  ) {
+    districtSelect.innerHTML = '<option value="">Select District</option>';
+    citySelect.innerHTML = '<option value="">Select City</option>';
+    stateCities = [];
+
+    if (!country || !state) return;
+
+    try {
+      const districtData = await fetchJSON(
+        '/api/locations/districts?country=' +
+        encodeURIComponent(country) + '&state=' + encodeURIComponent(state)
+      );
+
+      (districtData.districts || []).forEach(item => {
+        const name = typeof item === 'string' ? item : item.name;
+        if (name) addOption(districtSelect, name);
+      });
+
+      if (detectedDistrict) {
+        addOption(districtSelect, detectedDistrict);
+        const match = [...districtSelect.options].find(
+          option => normalize(option.value) === normalize(detectedDistrict)
+        );
+        if (match) districtSelect.value = match.value;
+      }
+
+      if (districtSelect.value) {
+        await loadCities(country, state, districtSelect.value, detectedCity);
+      }
+    } catch (error) {
+      console.error('District loading error:', error);
+      locationMessage('Could not load districts. Please try again.', 'error');
+    }
+  }
+
+  async function loadCities(country, state, district, selectedCity = '') {
+    citySelect.innerHTML = '<option value="">Select City</option>';
+    stateCities = [];
+
+    if (!country || !state || !district) return;
+
+    try {
+      const data = await fetchJSON(
+        '/api/locations/cities?country=' +
+        encodeURIComponent(country) +
+        '&state=' + encodeURIComponent(state) +
+        '&district=' + encodeURIComponent(district)
+      );
+
+      stateCities = data.cities || [];
+      populateCities(district, selectedCity);
+    } catch (error) {
+      console.error('City loading error:', error);
+      locationMessage('Could not load cities. Please try again.', 'error');
+    }
+  }
+
+  function populateCities(selectedDistrict = '', selectedCity = '') {
+    citySelect.innerHTML = '<option value="">Select City</option>';
+
+    stateCities.forEach(item => {
+      const name = typeof item === 'string' ? item : (item.name || item.city);
+      if (!name) return;
+
+      const option = new Option(name, name);
+      option.dataset.lat = item.lat ?? '';
+      option.dataset.lng = item.lng ?? '';
+      option.dataset.district = selectedDistrict || item.district || '';
+      option.dataset.placeId = item.code ?? item.place_id ?? item.placeId ?? '';
+      citySelect.add(option);
+    });
+
+    if (selectedCity) {
+      const match = [...citySelect.options].find(
+        option => normalize(option.value) === normalize(selectedCity)
+      );
+
+      if (match) {
+        citySelect.value = match.value;
+      } else {
+        const option = new Option(selectedCity, selectedCity);
+        option.dataset.district = selectedDistrict;
+        citySelect.add(option);
+        citySelect.value = selectedCity;
+      }
+    }
+  }
+
+  async function detectLocation() {
+    if (gpsAttempted || gpsCoordinates) return;
+    gpsAttempted = true;
+
+    if (!navigator.geolocation) {
+      locationMessage('GPS is not supported. Please select your location manually.', 'error');
+      return;
+    }
+
+    locationMessage('Requesting your current GPS location…');
+
+    navigator.geolocation.getCurrentPosition(
+      async position => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+
+        gpsCoordinates = { latitude, longitude };
+
+        // Preserve the actual GPS coordinates.
+        latHidden.value = latitude;
+        lngHidden.value = longitude;
+
+        locationMessage('GPS detected. Identifying your city…');
+
+        try {
+          const response = await fetch('/api/locations/reverse-geocode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              latitude: latitude,
+              longitude: longitude
+            })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok || !data.location) {
+            throw new Error(data.error || 'Reverse geocoding failed');
+          }
+
+          const loc = data.location;
+          const country = loc.country || 'India';
+          const state = loc.state || '';
+          const district = loc.district || '';
+          const city = loc.city || '';
+
+          addOption(countrySelect, country);
+          countrySelect.value = country;
+
+          await loadStates(country, state);
+
+          if (state) {
+            addOption(stateSelect, state);
+            stateSelect.value = state;
+
+            await loadDistrictsAndCities(
+              country, state, district, city
+            );
+          }
+
+          if (district) {
+            addOption(districtSelect, district);
+            districtSelect.value = district;
+          }
+
+          if (city) {
+            let match = [...citySelect.options].find(
+              option => normalize(option.value) === normalize(city)
+            );
+
+            if (!match && normalize(city) === 'hubballi') {
+              match = [...citySelect.options].find(
+                option => normalize(option.value) === 'hubli'
+              );
+            }
+
+            if (!match && normalize(city) === 'hubli') {
+              match = [...citySelect.options].find(
+                option => normalize(option.value) === 'hubballi'
+              );
+            }
+
+            if (!match) {
+              const option = new Option(
+                city + (district ? ' (' + district + ')' : ''),
+                city
+              );
+              option.dataset.district = district;
+              citySelect.add(option);
+              match = option;
+            }
+
+            citySelect.value = match.value;
+          }
+
+          // Restore exact GPS values after dropdown loading.
+          latHidden.value = latitude;
+          lngHidden.value = longitude;
+
+          locationMessage(
+            'Location detected: ' +
+            [city, district, state].filter(Boolean).join(', '),
+            'success'
+          );
+
+        } catch (error) {
+          console.error('Reverse geocoding error:', error);
+          locationMessage(
+            'GPS detected, but city identification failed. Please select your city manually.',
+            'error'
+          );
+        }
+      },
+      error => {
+        const messages = {
+          1: 'Location permission denied. Allow location access in Chrome and refresh.',
+          2: 'Location unavailable. Check your device location settings.',
+          3: 'GPS timed out. Refresh and try again.'
+        };
+
+        locationMessage(
+          messages[error.code] || 'Could not detect GPS. Select your location manually.',
+          'error'
+        );
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 20000,
+        maximumAge: 0
+      }
+    );
+  }
+
+  countrySelect.addEventListener('change', () => {
+    resetFacilityLookup('Select a city in the selected country.');
+    loadStates(countrySelect.value);
+  });
+
+  stateSelect.addEventListener('change', () => {
+    resetFacilityLookup('Select a city in the selected state.');
+    loadDistrictsAndCities(countrySelect.value, stateSelect.value);
+  });
+
+  districtSelect.addEventListener('change', () => {
+    resetFacilityLookup('Select a city in the selected district.');
+    loadCities(
+      countrySelect.value,
+      stateSelect.value,
+      districtSelect.value
+    );
+  });
+
+  citySelect.addEventListener('change', () => {
+    const option = citySelect.options[citySelect.selectedIndex];
+
+    if (!option || !option.value) {
+      resetFacilityLookup();
+      return;
+    }
+
+    if (option.dataset.district) {
+      addOption(districtSelect, option.dataset.district);
+      districtSelect.value = option.dataset.district;
+    }
+
+    // Keep GPS coordinates if they were successfully detected.
+    if (!gpsCoordinates) {
+      if (option.dataset.lat) latHidden.value = option.dataset.lat;
+      if (option.dataset.lng) lngHidden.value = option.dataset.lng;
+    }
+
+    loadFacilities();
+  });
+
+  // Role selection and conditional profile sections
+  function handleRoleChange() {
+    const role = document.querySelector('input[name="role"]:checked')?.value || 'user';
+
+    const isDonor = role === 'donor';
+    const isFacility = role === 'hospital' || role === 'blood_bank';
+    const needsLocation = isDonor || isFacility;
+    const isBloodBank = role === 'blood_bank';
+
+    donorSection.style.display = isDonor ? 'block' : 'none';
+    facilitySection.style.display = isFacility ? 'block' : 'none';
+    sharedLocationSection.style.display = needsLocation ? 'block' : 'none';
+
+    facilitySectionTitle.textContent = isBloodBank
+      ? 'Blood Bank Information'
+      : 'Hospital Information';
+
+    facilityNameLabel.innerHTML = isBloodBank
+      ? 'Blood Bank Name <span class="req">*</span>'
+      : 'Hospital Name <span class="req">*</span>';
+
+    facilitySelectLabel.textContent = isBloodBank
+      ? 'Choose Existing Blood Bank (Optional)'
+      : 'Choose Existing Hospital (Optional)';
+
+    locationSectionTitle.textContent = isDonor
+      ? 'Donor Location'
+      : 'Facility Location';
+
+    facilityNameInput.required = isFacility;
+    facilityContactInput.required = isFacility;
+
+    countrySelect.required = needsLocation;
+    stateSelect.required = needsLocation;
+    districtSelect.required = needsLocation;
+    citySelect.required = needsLocation;
+
+    bloodGroupSelect.required = isDonor;
+    ageInput.required = isDonor;
+
+    if (isDonor && !gpsCoordinates) {
+      if (!gpsAttempted) {
+        locationMessage('Requesting your GPS location...');
+        detectLocation();
+      } else {
+        locationMessage('Select your location manually if GPS was unavailable.');
+      }
+    } else if (isFacility) {
+      locationMessage('Select the facility country, state, district and city.');
+      if (citySelect.value) {
+        loadFacilities();
+      } else {
+        resetFacilityLookup('Select a city first.');
+      }
+    } else {
+      resetFacilityLookup();
+    }
+  }
+
+  roleRadios.forEach(radio =>
+    radio.addEventListener('change', handleRoleChange)
+  );
+
+  handleRoleChange();
+
+  // Password visibility
+  function wirePasswordToggle(button, input) {
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Hide' : 'Show';
+      button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+  }
+
+  wirePasswordToggle($('togglePasswordBtn'), passwordInput);
+  wirePasswordToggle($('toggleConfirmBtn'), confirmPasswordInput);
+
+  // Password strength
+  const bars = [$('strBar1'), $('strBar2'), $('strBar3'), $('strBar4')];
+
+  passwordInput.addEventListener('input', () => {
+    const value = passwordInput.value;
+    let score = 0;
+
+    if (value.length >= 6) score++;
+    if (value.length >= 8) score++;
+    if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score++;
+    if (/[0-9]/.test(value) || /[^A-Za-z0-9]/.test(value)) score++;
+
+    bars.forEach(bar => bar.style.background = '#E2E8F0');
+
+    const colors = ['#DC2626', '#EA580C', '#F59E0B', '#2563EB', '#16A34A'];
+    const count = value.length < 6 ? (value.length ? 1 : 0) : Math.max(1, score);
+
+    bars.forEach((bar, index) => {
+      if (index < count) bar.style.background = colors[Math.min(count, 4)];
+    });
+
+    $('strengthText').textContent =
+      value.length < 6 ? (value.length ? 'Too short (min 6)' : 'Too short') :
+      ['Weak', 'Fair', 'Good', 'Strong ✓'][Math.max(0, score - 1)];
+
+    $('strengthText').style.color =
+      value.length < 6 ? '#DC2626' : colors[Math.min(count, 4)];
+
+    if (confirmPasswordInput.value) validatePasswordMatch();
+  });
+
+  function validatePasswordMatch() {
+    const mismatch = passwordInput.value !== confirmPasswordInput.value;
+    $('confirmPasswordError').classList.toggle(
+      'active', mismatch && confirmPasswordInput.value.length > 0
+    );
+    confirmPasswordInput.classList.toggle(
+      'is-invalid', mismatch && confirmPasswordInput.value.length > 0
+    );
+    return !mismatch;
+  }
+
+  confirmPasswordInput.addEventListener('input', validatePasswordMatch);
+
+  // Registration
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    hideAlert();
+
+    let hasError = false;
+
+    function validate(input, errorId, invalid) {
+      $(errorId).classList.toggle('active', invalid);
+      input.classList.toggle('is-invalid', invalid);
+      if (invalid) hasError = true;
+    }
+
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const phone = phoneInput.value.trim().replace(/\D/g, '');
+    const password = passwordInput.value;
+
+    validate(nameInput, 'nameError', !name);
+    validate(emailInput, 'emailError', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+    validate(phoneInput, 'phoneError',
+      phoneInput.value.trim().length > 0 && phone.length !== 10);
+    validate(passwordInput, 'passwordError', password.length < 6);
+    validate(confirmPasswordInput, 'confirmPasswordError',
+      password !== confirmPasswordInput.value);
+
+    if (!termsConsent.checked) {
+      showAlert('error', 'Please confirm the network protocol and privacy consent.');
+      return;
+    }
+
+    if (hasError) {
+      showAlert('error', 'Please correct the highlighted fields.');
+      return;
+    }
+
+    const role = document.querySelector('input[name="role"]:checked')?.value || 'user';
+
+    const payload = {
+      name,
+      email,
+      password,
+      role,
+      phone: phone.length === 10 ? '+91 ' + phone :
+        (phoneInput.value.trim() || null)
+    };
+
+    if (role === 'donor') {
+      const age = parseInt(ageInput.value, 10);
+
+      if (!Number.isInteger(age) || age < 18 || age > 65) {
+        showAlert('error', 'Donor age must be between 18 and 65.');
+        ageInput.focus();
+        return;
+      }
+
+      if (!bloodGroupSelect.value) {
+        showAlert('error', 'Please select your blood group.');
+        bloodGroupSelect.focus();
+        return;
+      }
+
+      if (!countrySelect.value || !stateSelect.value ||
+          !districtSelect.value || !citySelect.value) {
+        showAlert('error', 'Please select your country, state, district and city.');
+        return;
+      }
+
+      if (!latHidden.value || !lngHidden.value) {
+        showAlert('error', 'GPS coordinates are missing. Allow location access or select a city with available coordinates.');
+        return;
+      }
+
+      payload.blood_group = bloodGroupSelect.value;
+      payload.age = age;
+      payload.country = countrySelect.value;
+      payload.state = stateSelect.value;
+      payload.district = districtSelect.value;
+      payload.city = citySelect.value;
+      payload.location = `${payload.city}, ${payload.district}, ${payload.state}, ${payload.country}`;
+      payload.latitude = parseFloat(latHidden.value);
+      payload.longitude = parseFloat(lngHidden.value);
+
+      if (!Number.isFinite(payload.latitude) ||
+          !Number.isFinite(payload.longitude)) {
+        showAlert('error', 'Invalid location coordinates. Please detect your location again.');
+        return;
+      }
+    } else if (role === 'hospital' || role === 'blood_bank') {
+      const facilityName = facilityNameInput.value.trim();
+      const facilityContact = facilityContactInput.value.trim();
+      const facilityPhoneDigits = facilityContact.replace(/\D/g, '');
+
+      if (!facilityName) {
+        showAlert('error', 'Please enter the facility name.');
+        facilityNameInput.focus();
+        return;
+      }
+
+      if (facilityPhoneDigits.length !== 10) {
+        showAlert('error', 'Please enter a valid 10-digit facility contact number.');
+        facilityContactInput.focus();
+        return;
+      }
+
+      if (!countrySelect.value || !stateSelect.value ||
+          !districtSelect.value || !citySelect.value) {
+        showAlert('error', 'Please select the facility country, state, district and city.');
+        return;
+      }
+
+      payload.facility_name = facilityName;
+      payload.facility_contact = '+91 ' + facilityPhoneDigits;
+      payload.country = countrySelect.value;
+      payload.state = stateSelect.value;
+      payload.district = districtSelect.value;
+      payload.city = citySelect.value;
+      payload.location = [
+        payload.city,
+        payload.district,
+        payload.state,
+        payload.country
+      ].filter(Boolean).join(', ');
+
+      payload.facility_location =
+        facilityAddressHidden.value.trim() || payload.location;
+
+      // Only use coordinates belonging to the selected facility.
+      // Manual entries use the backend's existing city-coordinate fallback.
+      const selectedFacilityOption =
+        facilitySelect.options[facilitySelect.selectedIndex];
+
+      const hasSelectedFacility = Boolean(selectedFacilityOption?.value);
+
+      const facilityLatitude =
+        hasSelectedFacility && selectedFacilityOption.dataset.lat !== ''
+          ? parseFloat(selectedFacilityOption.dataset.lat)
+          : NaN;
+
+      const facilityLongitude =
+        hasSelectedFacility && selectedFacilityOption.dataset.lng !== ''
+          ? parseFloat(selectedFacilityOption.dataset.lng)
+          : NaN;
+
+      payload.facility_latitude = Number.isFinite(facilityLatitude)
+        ? facilityLatitude
+        : null;
+      payload.facility_longitude = Number.isFinite(facilityLongitude)
+        ? facilityLongitude
+        : null;
+    }
+
+    submitBtn.disabled = true;
+    btnSpinner.style.display = 'inline-block';
+    btnText.textContent = 'Creating Account…';
+
+    try {
+      const response = await fetch('/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 201) {
+        showAlert('success', 'Account created successfully! Redirecting to login…');
+        passwordInput.value = '';
+        confirmPasswordInput.value = '';
+        setTimeout(() => window.location.href = '/login', 1200);
+      } else if (response.status === 409) {
+        showAlert('error', 'This email address is already registered.');
+        emailInput.classList.add('is-invalid');
+        emailInput.focus();
+        resetButton();
+      } else if (response.status === 403) {
+        showAlert('error', data.error || 'Administrator accounts cannot be registered publicly.');
+        resetButton();
+      } else {
+        showAlert('error', data.error || 'Registration failed. Please verify your details.');
+        resetButton();
+      }
+    } catch (error) {
+      console.error('Registration error:', error);
+      showAlert('error', 'Unable to reach the REDPULSE server. Check that it is running.');
+      resetButton();
+    }
+  });
+
+  // Initialize shared location dropdowns for all applicable roles.
+  loadCountries()
+    .then(() => loadStates('India'))
+    .then(() => {
+      const selectedRole =
+        document.querySelector('input[name="role"]:checked')?.value || 'user';
+
+      if (selectedRole === 'donor') {
+        return detectLocation();
+      }
+    })
+    .catch(error => {
+      console.error(error);
+      locationMessage('Could not initialize location fields. Select manually.', 'error');
+    });
+});
+</script>
+</body>
+</html>

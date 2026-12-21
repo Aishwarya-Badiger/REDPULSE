@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Early Theme Init Script to Eliminate FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('redpulse_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#881337">
+  <title>REDPULSE — Hospital Clinical Console</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Socket.io for Real-time Clinical Updates -->
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & CSS VARIABLES (OBSIDIAN & CRIMSON THEME)
+       ========================================================= */
+    :root {
+      --bg: #07090e;
+      --bg-surface: #0e111a;
+      --bg-surface-elevated: #151926;
+      --bg-glass: rgba(14, 17, 26, 0.85);
+      --bg-glass-card: rgba(19, 24, 38, 0.7);
+      
+      --crimson-400: #fb7185;
+      --crimson-500: #f43f5e;
+      --crimson-600: #e11d48;
+      --crimson-700: #be123c;
+      --crimson-800: #9f1239;
+      --crimson-900: #881337;
+      --crimson-glow: rgba(225, 29, 72, 0.35);
+
+      --emerald-400: #34d399;
+      --emerald-500: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.25);
+      --amber-400: #fbbf24;
+      --amber-500: #f59e0b;
+      --blue-400: #60a5fa;
+      --blue-500: #3b82f6;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-crimson: rgba(225, 29, 72, 0.35);
+      --border-focus: #e11d48;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --transition-smooth: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Lighting and Grid */
+    .ambient-glow-top {
+      position: fixed;
+      top: -180px;
+      left: 20%;
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(circle, rgba(225, 29, 72, 0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top Navigation Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      width: 100%;
+      padding: 14px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(7, 9, 14, 0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--crimson-600), var(--crimson-900));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(225, 29, 72, 0.45);
+      color: #fff;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title span {
+      color: var(--crimson-500);
+    }
+
+    .engine-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      font-size: 11px;
+      font-weight: 700;
+      color: #60a5fa;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+    }
+
+    .beacon-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3b82f6;
+      box-shadow: 0 0 8px #3b82f6;
+      animation: beaconAnim 2s infinite;
+    }
+
+    @keyframes beaconAnim {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hospital-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-full);
+      font-size: 13px;
+    }
+
+    .hospital-pill-name {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .hospital-pill-badge {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      border: 1px solid transparent;
+      text-decoration: none;
+      font-family: var(--font-sans);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, var(--crimson-600), var(--crimson-700));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-crimson:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--crimson-500), var(--crimson-600));
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(225, 29, 72, 0.45);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Main Console Layout */
+    .dashboard-layout {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex: 1;
+      width: 100%;
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 24px 32px 48px;
+      gap: 28px;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 12px 16px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-align: left;
+    }
+
+    .nav-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+    }
+
+    .nav-tab-btn.active {
+      background: rgba(225, 29, 72, 0.12);
+      border-color: rgba(225, 29, 72, 0.35);
+      color: var(--crimson-400);
+      font-weight: 700;
+    }
+
+    .nav-tab-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-badge {
+      padding: 2px 8px;
+      background: rgba(225, 29, 72, 0.2);
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--crimson-400);
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 12px 0;
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tab-pane {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-glass-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: var(--transition-smooth);
+    }
+
+    .metric-card:hover {
+      border-color: rgba(225, 29, 72, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-value {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    .metric-value.crimson { color: var(--crimson-400); }
+    .metric-value.emerald { color: #34d399; }
+    .metric-value.amber { color: #fbbf24; }
+    .metric-value.blue { color: #60a5fa; }
+
+    /* Emergency Alert Banner */
+    .alert-banner {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.15), rgba(136, 19, 55, 0.25));
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .alert-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .alert-banner-icon {
+      font-size: 24px;
+    }
+
+    .alert-banner-title {
+      font-weight: 800;
+      color: #fff;
+      font-size: 15px;
+    }
+
+    .alert-banner-desc {
+      font-size: 13px;
+      color: var(--crimson-400);
+    }
+
+    /* Tables */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Status Pills */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+    }
+
+    .status-pending {
+      background: rgba(251, 191, 36, 0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .status-matched {
+      background: rgba(96, 165, 250, 0.12);
+      color: #60a5fa;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+    }
+
+    .status-completed {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-cancelled {
+      background: rgba(100, 116, 139, 0.12);
+      color: #94a3b8;
+      border: 1px solid rgba(100, 116, 139, 0.3);
+    }
+
+    .priority-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .priority-emergency, .priority-critical {
+      background: rgba(225, 29, 72, 0.2);
+      color: var(--crimson-400);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+    }
+
+    .priority-high {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .priority-normal {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .blood-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(225, 29, 72, 0.15);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      color: #fff;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input, select, textarea {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      transition: var(--transition-smooth);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--crimson-500);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.25);
+    }
+
+    /* Timeline Component */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      padding-left: 28px;
+      margin-top: 14px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: var(--border-subtle);
+    }
+
+    .timeline-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -28px;
+      top: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 2px solid var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timeline-dot.completed {
+      border-color: #10b981;
+      background: #10b981;
+    }
+
+    .timeline-dot.active {
+      border-color: var(--crimson-500);
+      background: var(--bg-surface-elevated);
+      box-shadow: 0 0 10px rgba(225, 29, 72, 0.5);
+    }
+
+    .timeline-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .timeline-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .timeline-time {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    /* Modal / Drawer */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-crimson);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .empty-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+      .dashboard-layout {
+        flex-direction: column;
+        padding: 16px;
+      }
+      .sidebar {
+        width: 100%;
+      }
+      .top-header {
+        padding: 12px 16px;
+      }
+    }
+
+    /* HOSPITAL DASHBOARD LIGHT MODE OVERRIDES */
+    [data-theme="light"] {
+      --bg: #F7F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-surface-elevated: #F8FAFC;
+      --bg-glass: rgba(255, 255, 255, 0.94);
+      --bg-glass-card: #FFFFFF;
+
+      --text-primary: #172554;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --border-subtle: #E2E8F0;
+
+      --crimson-400: #BE123C;
+      --crimson-500: #E11D48;
+      --emerald-400: #047857;
+      --amber-400: #B45309;
+      --blue-400: #1D4ED8;
+    }
+
+    [data-theme="light"] body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+    }
+
+    [data-theme="light"] .top-header {
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom-color: #E2E8F0;
+    }
+
+    [data-theme="light"] .btn-ghost {
+      background: rgba(15, 23, 42, 0.045);
+      color: var(--text-primary);
+      border-color: #E2E8F0;
+    }
+
+    [data-theme="light"] .btn-ghost:hover {
+      background: rgba(15, 23, 42, 0.09);
+    }
+
+    [data-theme="light"] .nav-tab-btn {
+      color: var(--text-secondary);
+    }
+
+    [data-theme="light"] .nav-tab-btn:hover {
+      background: rgba(15, 23, 42, 0.07);
+      color: var(--text-primary);
+    }
+
+    [data-theme="light"] .alert-banner-title {
+      color: #881337;
+    }
+
+    [data-theme="light"] .alert-banner-desc {
+      color: #BE123C;
+    }
+
+    [data-theme="light"] th {
+      background: #F1F5F9;
+      color: #334155;
+    }
+
+    [data-theme="light"] tr:hover td {
+      background: #F8FAFC;
+    }
+
+    [data-theme="light"] .blood-badge {
+      color: #BE123C;
+      background: #FFF1F2;
+    }
+
+    [data-theme="light"] .metric-value.emerald {
+      color: #047857;
+    }
+
+    [data-theme="light"] .metric-value.amber {
+      color: #B45309;
+    }
+
+    [data-theme="light"] .metric-value.blue {
+      color: #1D4ED8;
+    }
+
+    [data-theme="light"] .grid-overlay {
+      background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+    }
+
+
+    /* HOSPITAL LIGHT MODE RED SIDEBAR */
+    [data-theme="light"] aside.sidebar {
+      background: linear-gradient(160deg, #E11D48 0%, #BE123C 55%, #9F1239 100%) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(190, 18, 60, 0.16);
+    }
+
+    [data-theme="light"] .sidebar .nav-tab-btn,
+    [data-theme="light"] .sidebar .nav-tab-btn * {
+      color: #FFFFFF !important;
+    }
+
+    [data-theme="light"] .sidebar .nav-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.14) !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+    }
+
+    [data-theme="light"] .sidebar .nav-tab-btn.active {
+      background: rgba(255, 255, 255, 0.23) !important;
+      border-color: rgba(255, 255, 255, 0.48) !important;
+      color: #FFFFFF !important;
+    }
+
+    [data-theme="light"] .sidebar .sidebar-divider {
+      border-color: rgba(255, 255, 255, 0.25) !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Lighting Elements -->
+  <div class="ambient-glow-top"></div>
+  <div class="grid-overlay"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="top-header">
+    <div class="brand-group">
+      <a href="/hospital-dashboard" class="brand-logo">
+        <div class="brand-icon">🏥</div>
+        <div class="brand-title">RED<span>PULSE</span></div>
+      </a>
+      <div class="engine-badge">
+        <span class="beacon-pulse"></span>
+        Hospital Clinical Console
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+      <div class="hospital-pill">
+        <span id="headerHospitalName" class="hospital-pill-name">Hospital Facility</span>
+        <span id="headerRoleBadge" class="hospital-pill-badge">CLINICAL</span>
+      </div>
+      <button id="logoutBtn" class="btn btn-ghost btn-sm" title="Sign out of hospital console">
+        Sign Out ⎋
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Layout -->
+  <div class="dashboard-layout">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <button class="nav-tab-btn active" data-tab="tab-overview">
+        <div class="nav-tab-left">
+          <span>📊</span>
+          <span>Overview</span>
+        </div>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-create">
+        <div class="nav-tab-left">
+          <span>🚨</span>
+          <span>Emergency Request</span>
+        </div>
+        <span class="nav-badge">NEW</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-requests">
+        <div class="nav-tab-left">
+          <span>🩸</span>
+          <span>My Blood Requests</span>
+        </div>
+        <span id="sidebarRequestCount" class="nav-badge" style="display:none;">0</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-matching">
+        <div class="nav-tab-left">
+          <span>🎯</span>
+          <span>Donor Matching</span>
+        </div>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-responses">
+        <div class="nav-tab-left">
+          <span>🤝</span>
+          <span>Donor Responses</span>
+        </div>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-tracking">
+        <div class="nav-tab-left">
+          <span>⏳</span>
+          <span>Donation Tracker</span>
+        </div>
+      </button>
+
+      <div class="sidebar-divider"></div>
+
+      <button class="nav-tab-btn" data-tab="tab-profile">
+        <div class="nav-tab-left">
+          <span>🏥</span>
+          <span>Facility Profile</span>
+        </div>
+      </button>
+          <div style="margin-top:auto; padding:12px;">
+        <button class="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle theme">
+          <span class="theme-icon-wrap"></span>
+          <span class="theme-label">Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+
+      <!-- =========================================================
+           TAB 1: OVERVIEW & TELEMETRY
+           ========================================================= -->
+      <section id="tab-overview" class="tab-pane active">
+        <!-- Emergency Dispatch Banner -->
+        <div class="alert-banner">
+          <div class="alert-banner-left">
+            <span class="alert-banner-icon">⚡</span>
+            <div>
+              <div class="alert-banner-title">Emergency Blood Allocation & Rapid Dispatch Active</div>
+              <div class="alert-banner-desc">Hospital coordinates linked directly to real-time donor matching engine with 90-day cooldown enforcement.</div>
+            </div>
+          </div>
+          <button class="btn btn-crimson btn-sm" onclick="switchTab('tab-create')">
+            + Raise Blood Request
+          </button>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Total Requests</div>
+            <div id="statTotalRequests" class="metric-value">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Active / Pending</div>
+            <div id="statActiveRequests" class="metric-value amber">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Emergency Priority</div>
+            <div id="statEmergencyRequests" class="metric-value crimson">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Donations In Progress</div>
+            <div id="statDonationsInProgress" class="metric-value blue">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Donations Completed</div>
+            <div id="statDonationsCompleted" class="metric-value emerald">0</div>
+          </div>
+        </div>
+
+        <!-- Recent Activity Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recent Clinical Requests & Coordination</div>
+              <div class="card-subtitle">Latest emergency requests registered by your hospital facility</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="loadHospitalOverview()">
+              Refresh ↻
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Request Ref</th>
+                  <th>Blood Group</th>
+                  <th>Units</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Created At</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="overviewRecentTableBody">
+                <tr><td colspan="7" class="empty-state">Loading recent hospital activity…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 2: CREATE EMERGENCY BLOOD REQUEST
+           ========================================================= -->
+      <section id="tab-create" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🚨 Raise Emergency Blood Request</div>
+              <div class="card-subtitle">Broadcasts immediate emergency notifications to compatible nearby registered donors</div>
+            </div>
+          </div>
+
+          <form id="createRequestForm">
+            <div class="form-grid">
+              <!-- Blood Group -->
+              <div class="form-group">
+                <label for="reqBloodGroup">Required Blood Group *</label>
+                <select id="reqBloodGroup" required>
+                  <option value="A+">A+ (A Positive)</option>
+                  <option value="A-">A- (A Negative)</option>
+                  <option value="B+">B+ (B Positive)</option>
+                  <option value="B-">B- (B Negative)</option>
+                  <option value="AB+">AB+ (AB Positive - Universal Recipient)</option>
+                  <option value="AB-">AB- (AB Negative)</option>
+                  <option value="O+" selected>O+ (O Positive)</option>
+                  <option value="O-">O- (O Negative - Universal Donor)</option>
+                </select>
+              </div>
+
+              <!-- Units -->
+              <div class="form-group">
+                <label for="reqUnits">Units / Bags Needed *</label>
+                <input type="number" id="reqUnits" min="1" max="50" value="2" required>
+              </div>
+
+              <!-- Priority -->
+              <div class="form-group">
+                <label for="reqPriority">Urgency Level *</label>
+                <select id="reqPriority" required>
+                  <option value="emergency" selected>Emergency (Immediate critical surgery / ICU)</option>
+                  <option value="high">High (Required within 2–4 hours)</option>
+                  <option value="normal">Normal (Scheduled procedure)</option>
+                </select>
+              </div>
+
+              <!-- Location / Facility Address -->
+              <div class="form-group">
+                <label for="reqLocation">Hospital Ward / Facility Location *</label>
+                <input type="text" id="reqLocation" placeholder="e.g. Manipal Hospital, ICU Ward 3, Bangalore" required>
+              </div>
+
+              <!-- Latitude -->
+              <div class="form-group">
+                <label for="reqLatitude">Latitude (GPS for donor distance)</label>
+                <input type="number" id="reqLatitude" step="any" placeholder="12.9716">
+              </div>
+
+              <!-- Longitude -->
+              <div class="form-group">
+                <label for="reqLongitude">Longitude (GPS for donor distance)</label>
+                <input type="number" id="reqLongitude" step="any" placeholder="77.5946">
+              </div>
+            </div>
+
+            <div id="createReqStatus" style="font-size:13px; margin-bottom:14px; min-height:20px;"></div>
+
+            <div style="display:flex; justify-content:flex-end; gap:12px;">
+              <button type="button" class="btn btn-ghost" onclick="detectGPSCoordinates()">
+                📍 Auto-fill GPS Coordinates
+              </button>
+              <button type="submit" id="submitRequestBtn" class="btn btn-crimson">
+                Broadcast Emergency Request ⚡
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 3: MY BLOOD REQUESTS
+           ========================================================= -->
+      <section id="tab-requests" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🩸 Hospital Emergency Requests Registry</div>
+              <div class="card-subtitle">Manage, inspect, track, or cancel requests registered by your facility</div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-ghost btn-sm" onclick="loadHospitalRequests()">
+                Refresh ↻
+              </button>
+              <button class="btn btn-crimson btn-sm" onclick="switchTab('tab-create')">
+                + New Request
+              </button>
+            </div>
+          </div>
+
+          <!-- Filters Row -->
+          <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="filterSearch" placeholder="Search by Blood Group or Ward..." style="max-width:260px; padding:8px 12px; font-size:13px;">
+            <select id="filterStatus" style="max-width:180px; padding:8px 12px; font-size:13px;">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="matched">Matched</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <select id="filterPriority" style="max-width:180px; padding:8px 12px; font-size:13px;">
+              <option value="all">All Urgency Levels</option>
+              <option value="emergency">Emergency / Critical</option>
+              <option value="high">High</option>
+              <option value="normal">Normal</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="loadHospitalRequests()">
+              Apply Filter
+            </button>
+          </div>
+
+          <!-- Table -->
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Request Ref</th>
+                  <th>Blood Group</th>
+                  <th>Units</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Accepted Donors</th>
+                  <th>Created At</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="hospitalRequestsTableBody">
+                <tr><td colspan="8" class="empty-state">Loading hospital requests…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 4: DONOR MATCHING PANEL
+           ========================================================= -->
+      <section id="tab-matching" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎯 Intelligent Compatible Donor Matching</div>
+              <div class="card-subtitle">Excludes donors in 90-day cooldown; ranks candidate donors by proximity & ML acceptance</div>
+            </div>
+          </div>
+
+          <div class="form-grid" style="align-items:flex-end;">
+            <div class="form-group" style="flex:2;">
+              <label for="matchSelectRequest">Select Open Blood Request</label>
+              <select id="matchSelectRequest">
+                <option value="">Select a pending request to find donors…</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="matchRadius">Search Radius (Kilometers)</label>
+              <input type="number" id="matchRadius" value="25" min="5" max="100">
+            </div>
+            <div class="form-group">
+              <button id="findMatchesBtn" class="btn btn-crimson" style="height:44px;" onclick="executeDonorMatching()">
+                Scan Compatible Donors 🔍
+              </button>
+            </div>
+          </div>
+
+          <div id="matchingResultsSection" style="margin-top:20px;">
+            <div class="empty-state">
+              <div class="empty-icon">🩺</div>
+              <div>Select an open request above and click <strong>Scan Compatible Donors</strong> to inspect live candidate matches.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 5: DONOR RESPONSES & COORDINATION
+           ========================================================= -->
+      <section id="tab-responses" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🤝 Accepted Donor Coordination</div>
+              <div class="card-subtitle">Contact details for donors who accepted your facility's emergency requests</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="loadDonorResponses()">
+              Refresh ↻
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Request Ref</th>
+                  <th>Donor Name</th>
+                  <th>Blood Group</th>
+                  <th>Contact Phone</th>
+                  <th>Coordination Status</th>
+                  <th>Accepted At</th>
+                  <th>Clinical Action</th>
+                </tr>
+              </thead>
+              <tbody id="responsesTableBody">
+                <tr><td colspan="7" class="empty-state">Loading donor responses…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 6: DONATION TRACKER & 90-DAY COOLDOWN
+           ========================================================= -->
+      <section id="tab-tracking" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⏳ Donation Lifecycle & 90-Day Cooldown Compliance</div>
+              <div class="card-subtitle">Confirms donation completion and activates the authoritative 90-day biological rest period</div>
+            </div>
+          </div>
+
+          <div class="alert-banner" style="background:rgba(16, 185, 129, 0.12); border-color:rgba(16, 185, 129, 0.3);">
+            <div class="alert-banner-left">
+              <span style="font-size:24px;">🛡️</span>
+              <div>
+                <div class="alert-banner-title" style="color:#34d399;">Medical Protocol Compliance Notice</div>
+                <div class="alert-banner-desc" style="color:var(--text-secondary);">
+                  Confirming a donation locks the donor into an authoritative 90-day recovery cooldown. Duplicate completion attempts are blocked.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Request Ref</th>
+                  <th>Donor</th>
+                  <th>Blood Group</th>
+                  <th>Accepted At</th>
+                  <th>Status</th>
+                  <th>Confirmed Completion</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="trackingTableBody">
+                <tr><td colspan="7" class="empty-state">Loading donation tracking records…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 7: HOSPITAL FACILITY PROFILE
+           ========================================================= -->
+      <section id="tab-profile" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🏥 Hospital Facility Information</div>
+              <div class="card-subtitle">Manage registered clinical facility contacts, location, and GPS anchor</div>
+            </div>
+          </div>
+
+          <form id="hospitalProfileForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="profFacilityName">Hospital / Facility Name</label>
+                <input type="text" id="profFacilityName" readonly style="opacity:0.8;">
+              </div>
+
+              <div class="form-group">
+                <label for="profEmail">Coordinator Email</label>
+                <input type="email" id="profEmail" readonly style="opacity:0.8;">
+              </div>
+
+              <div class="form-group">
+                <label for="profPhone">Emergency Hotline / Contact Phone</label>
+                <input type="text" id="profPhone" placeholder="+919876543210" required>
+              </div>
+
+              <div class="form-group">
+                <label for="profLocation">Facility Address / Landmark</label>
+                <input type="text" id="profLocation" placeholder="Bangalore Central" required>
+              </div>
+
+              <div class="form-group">
+                <label for="profLat">Anchor Latitude</label>
+                <input type="number" id="profLat" step="any" placeholder="12.9716">
+              </div>
+
+              <div class="form-group">
+                <label for="profLon">Anchor Longitude</label>
+                <input type="number" id="profLon" step="any" placeholder="77.5946">
+              </div>
+            </div>
+
+            <div id="profStatusMsg" style="font-size:13px; margin-bottom:14px;"></div>
+
+            <div style="display:flex; justify-content:flex-end;">
+              <button type="submit" id="saveProfileBtn" class="btn btn-crimson">
+                Save Facility Profile
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODAL: REQUEST DETAILS & TIMELINE DRAWER
+       ========================================================= -->
+  <div id="requestDetailModal" class="modal-overlay">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeDetailModal()">✕</button>
+      
+      <div style="margin-bottom:18px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h3 id="modalRefTitle" style="font-size:20px; font-weight:800;">#REQ-0000</h3>
+          <span id="modalStatusBadge" class="status-badge status-pending">PENDING</span>
+        </div>
+        <div id="modalSubInfo" style="font-size:13px; color:var(--text-secondary); margin-top:4px;">Emergency Request Details</div>
+      </div>
+
+      <!-- Overview Cards in Modal -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;">
+        <div style="background:var(--bg-surface-elevated); padding:12px; border-radius:var(--radius-sm); border:1px solid var(--border-subtle);">
+          <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase;">Blood Group & Units</div>
+          <div id="modalBloodUnits" style="font-size:16px; font-weight:800; font-family:var(--font-mono); color:var(--crimson-400);">O+ (2 Units)</div>
+        </div>
+        <div style="background:var(--bg-surface-elevated); padding:12px; border-radius:var(--radius-sm); border:1px solid var(--border-subtle);">
+          <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase;">Facility Location</div>
+          <div id="modalLocationText" style="font-size:13px; font-weight:700;">General Ward</div>
+        </div>
+      </div>
+
+      <!-- Lifecycle Timeline -->
+      <div style="margin-bottom:20px;">
+        <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Lifecycle Timeline</h4>
+        <div id="modalTimeline" class="timeline"></div>
+      </div>
+
+      <!-- Accepted Donors List -->
+      <div style="margin-bottom:20px;">
+        <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Coordinating Donor(s)</h4>
+        <div id="modalDonorsList" style="font-size:13px; color:var(--text-secondary);">No accepted donors yet.</div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="closeDetailModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT LOGIC
+       ========================================================= -->
+  <script>
+    const TOKEN_KEY = "access_token";
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || localStorage.getItem("token");
+    }
+
+    // Switch Tabs
+    const navButtons = document.querySelectorAll(".nav-tab-btn");
+    const tabPanes = document.querySelectorAll(".tab-pane");
+
+    function switchTab(tabId) {
+      navButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-tab") === tabId);
+      });
+      tabPanes.forEach(pane => {
+        pane.classList.toggle("active", pane.id === tabId);
+      });
+
+      if (tabId === "tab-overview") loadHospitalOverview();
+      if (tabId === "tab-requests") loadHospitalRequests();
+      if (tabId === "tab-matching") populateMatchingDropdown();
+      if (tabId === "tab-responses") loadDonorResponses();
+      if (tabId === "tab-tracking") loadDonationTracking();
+      if (tabId === "tab-profile") loadHospitalProfile();
+    }
+
+    navButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tabId = btn.getAttribute("data-tab");
+        switchTab(tabId);
+      });
+    });
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+    });
+
+    // ---------------------------------------------------------
+    // 1. LOAD OVERVIEW & METRICS
+    // ---------------------------------------------------------
+    async function loadHospitalOverview() {
+      const token = getToken();
+      if (!token) {
+        window.location.href = "/login";
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/hospital/overview", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          window.location.href = "/login";
+          return;
+        }
+
+        const data = await res.json();
+        
+        // Header
+        document.getElementById("headerHospitalName").textContent = data.facility_name || "Hospital";
+
+        // Statistics
+        const stats = data.statistics || {};
+        document.getElementById("statTotalRequests").textContent = stats.total_requests || 0;
+        document.getElementById("statActiveRequests").textContent = stats.active_requests || 0;
+        document.getElementById("statEmergencyRequests").textContent = stats.emergency_requests || 0;
+        document.getElementById("statDonationsInProgress").textContent = stats.donations_in_progress || 0;
+        document.getElementById("statDonationsCompleted").textContent = stats.donations_completed || 0;
+
+        // Populate recent activity
+        const recentTbody = document.getElementById("overviewRecentTableBody");
+        const recent = data.recent_activity || [];
+
+        if (recent.length === 0) {
+          recentTbody.innerHTML = `<tr><td colspan="7" class="empty-state">No hospital emergency requests logged yet.</td></tr>`;
+          return;
+        }
+
+        recentTbody.innerHTML = recent.map(r => `
+          <tr>
+            <td><strong>${r.reference}</strong></td>
+            <td><span class="blood-badge">${r.blood_group}</span></td>
+            <td><strong>${r.units}</strong> Unit(s)</td>
+            <td><span class="priority-badge priority-${r.priority}">${r.priority}</span></td>
+            <td><span class="status-badge status-${r.status}">${r.status}</span></td>
+            <td>${r.created_at || "Recent"}</td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="openRequestDetail(${r.id})">
+                Inspect 👁
+              </button>
+            </td>
+          </tr>
+        `).join("");
+
+      } catch (err) {
+        console.error("Failed to load hospital overview:", err);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 2. CREATE EMERGENCY REQUEST
+    // ---------------------------------------------------------
+    document.getElementById("createRequestForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getToken();
+      const statusDiv = document.getElementById("createReqStatus");
+      const submitBtn = document.getElementById("submitRequestBtn");
+
+      const bloodGroup = document.getElementById("reqBloodGroup").value;
+      const units = parseInt(document.getElementById("reqUnits").value, 10);
+      const priority = document.getElementById("reqPriority").value;
+      const location = document.getElementById("reqLocation").value.trim();
+      const latVal = document.getElementById("reqLatitude").value;
+      const lonVal = document.getElementById("reqLongitude").value;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Broadcasting Emergency Request…";
+      statusDiv.textContent = "Scanning matching engine and dispatching notifications…";
+      statusDiv.style.color = "var(--text-secondary)";
+
+      try {
+        const payload = {
+          blood_group: bloodGroup,
+          units: units,
+          priority: priority,
+          location: location,
+          latitude: latVal ? parseFloat(latVal) : null,
+          longitude: lonVal ? parseFloat(lonVal) : null,
+        };
+
+        const res = await fetch("/api/hospital/requests", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          const matched = Number(data.matched_donors || 0);
+          const dashboard = Number(data.dashboard_notifications || 0);
+          const external = Number(data.external_deliveries_accepted || 0);
+          const results = Array.isArray(data.notification_results)
+            ? data.notification_results : [];
+          const errorCount = Number(data.notification_errors_count || 0);
+
+          const safe = value => String(value ?? "Not reported")
+            .replace(/[&<>"']/g, char => ({
+              "&": "&amp;", "<": "&lt;", ">": "&gt;",
+              '"': "&quot;", "'": "&#39;"
+            })[char]);
+
+          const channelRows = results.map(item => `
+            <li>
+              Donor #${safe(item.donor_id)}:
+              SMS ${safe(item.sms_status)},
+              Voice ${safe(item.voice_status)},
+              Push ${safe(item.push_status)}
+            </li>
+          `).join("");
+
+          statusDiv.innerHTML = `
+            <div style="color:#34d399;font-weight:700;">
+              Request ${safe(data.reference)} created successfully.
+            </div>
+            <div style="margin-top:8px;color:var(--text-primary);">
+              Matched donors: ${matched}<br>
+              Dashboard notifications: ${dashboard}<br>
+              External SMS/voice deliveries accepted: ${external}<br>
+              Notification errors: ${errorCount}
+            </div>
+            ${channelRows ? `
+              <details style="margin-top:8px;">
+                <summary style="cursor:pointer;">View channel results</summary>
+                <ul style="padding-left:20px;">${channelRows}</ul>
+              </details>` : ""}
+            ${errorCount ? `
+              <div style="margin-top:8px;color:#f87171;">
+                Some notification attempts failed. Check server logs for details.
+              </div>` : ""}
+          `;
+
+          document.getElementById("createRequestForm").reset();
+          loadHospitalOverview();
+          loadHospitalRequests();
+          setTimeout(() => switchTab("tab-requests"), 1500);
+        } else {
+          statusDiv.textContent = data.error || "Failed to create request.";
+          statusDiv.style.color = "#f87171";
+        }
+      } catch (err) {
+        statusDiv.textContent = "Network error registering request.";
+        statusDiv.style.color = "#f87171";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Broadcast Emergency Request ⚡";
+      }
+    });
+
+    function detectGPSCoordinates() {
+      if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById("reqLatitude").value = pos.coords.latitude.toFixed(6);
+          document.getElementById("reqLongitude").value = pos.coords.longitude.toFixed(6);
+        },
+        err => {
+          alert("Could not detect GPS location: " + err.message);
+        }
+      );
+    }
+
+    // ---------------------------------------------------------
+    // 3. LOAD HOSPITAL REQUESTS WITH FILTERS
+    // ---------------------------------------------------------
+    let cachedHospitalRequests = [];
+
+    async function loadHospitalRequests() {
+      const token = getToken();
+      if (!token) return;
+
+      const statusFilter = document.getElementById("filterStatus").value;
+      const priorityFilter = document.getElementById("filterPriority").value;
+      const searchQuery = document.getElementById("filterSearch").value.trim();
+
+      let url = `/api/hospital/requests?status=${encodeURIComponent(statusFilter)}&priority=${encodeURIComponent(priorityFilter)}`;
+      if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
+
+      try {
+        const res = await fetch(url, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        cachedHospitalRequests = data.requests || [];
+        const tbody = document.getElementById("hospitalRequestsTableBody");
+        const countBadge = document.getElementById("sidebarRequestCount");
+
+        if (cachedHospitalRequests.length > 0) {
+          countBadge.textContent = cachedHospitalRequests.length;
+          countBadge.style.display = "inline-block";
+        } else {
+          countBadge.style.display = "none";
+        }
+
+        if (cachedHospitalRequests.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No hospital blood requests matching selected filters.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = cachedHospitalRequests.map(r => `
+          <tr>
+            <td><strong>${r.reference}</strong></td>
+            <td><span class="blood-badge">${r.blood_group}</span></td>
+            <td>${r.units} Unit(s)</td>
+            <td><span class="priority-badge priority-${r.priority}">${r.priority}</span></td>
+            <td><span class="status-badge status-${r.status}">${r.status}</span></td>
+            <td>
+              ${r.accepted_donors_count > 0 
+                ? `<span style="color:#34d399; font-weight:700;">✓ ${r.accepted_donors_count} Donor(s) Accepted</span>` 
+                : '<span style="color:var(--text-muted);">Awaiting Response</span>'}
+            </td>
+            <td>${r.created_at || "Recent"}</td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-ghost btn-sm" onclick="openRequestDetail(${r.id})">Details</button>
+                ${r.status === 'pending' || r.status === 'matched' 
+                  ? `<button class="btn btn-ghost btn-sm" style="color:#f87171;" onclick="cancelRequest(${r.id})">Cancel</button>` 
+                  : ''}
+              </div>
+            </td>
+          </tr>
+        `).join("");
+
+      } catch (err) {
+        console.error("Failed to load hospital requests:", err);
+      }
+    }
+
+    async function cancelRequest(requestId) {
+      const reason = prompt("Enter cancellation reason for this emergency blood request:");
+      if (!reason) return;
+
+      const token = getToken();
+      try {
+        const res = await fetch(`/api/hospital/requests/${requestId}/cancel`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ reason: reason })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert("Request successfully cancelled.");
+          loadHospitalRequests();
+          loadHospitalOverview();
+        } else {
+          alert(data.error || "Failed to cancel request.");
+        }
+      } catch (err) {
+        alert("Network error cancelling request.");
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. DONOR MATCHING
+    // ---------------------------------------------------------
+    async function populateMatchingDropdown() {
+      const token = getToken();
+      const select = document.getElementById("matchSelectRequest");
+      
+      try {
+        const res = await fetch("/api/hospital/requests?status=pending", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const pending = data.requests || [];
+
+        select.innerHTML = '<option value="">Select an open request…</option>' + 
+          pending.map(r => `<option value="${r.id}">${r.reference} — ${r.blood_group} (${r.units} Units) - ${r.location}</option>`).join("");
+      } catch (err) {
+        console.error("Failed to populate matching dropdown:", err);
+      }
+    }
+
+    async function executeDonorMatching() {
+    const token = getToken();
+    const requestId = document.getElementById("matchSelectRequest").value;
+    const radius = document.getElementById("matchRadius").value;
+    const container = document.getElementById("matchingResultsSection");
+
+    const safeText = (value) => String(value ?? "Not provided").replace(
+        /[&<>"']/g,
+        char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]
+    );
+
+    if (!requestId) {
+        alert("Please select an open blood request from the dropdown first.");
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="empty-state">
+            Scanning compatible donors and checking 90-day cooldown...
+        </div>
+    `;
+
+    try {
+        const res = await fetch(
+            `/api/hospital/requests/${requestId}/match`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    max_distance_km: radius
+                })
+            }
+        );
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            container.innerHTML = `
+                <div class="empty-state" style="color:#f87171;">
+                    ${safeText(data.error || "Matching failed")}
+                </div>
+            `;
+            return;
+        }
+
+        const candidates = data.candidates || [];
+
+        if (candidates.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">🛡️</div>
+                    <div>
+                        No eligible compatible donors found within
+                        ${safeText(radius)} km.
+                        Donors under the 90-day cooldown are excluded.
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = `
+            <div style="
+                margin-bottom:14px;
+                font-size:13px;
+                color:#34d399;
+                font-weight:700;
+            ">
+                ✓ Found ${candidates.length} eligible compatible donor(s).
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Donor Details</th>
+                            <th>Contact Information</th>
+                            <th>Blood Group</th>
+                            <th>Distance</th>
+                            <th>Acceptance Probability</th>
+                            <th>Ranking Score</th>
+                            <th>Cooldown</th>
+                            <th>Manual Call</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${candidates.map(c => `
+                            <tr>
+                                <td>
+                                    <strong>
+                                        ${safeText(c.donor_name)}
+                                    </strong>
+                                    <div style="
+                                        font-size:11px;
+                                        color:var(--text-muted);
+                                    ">
+                                        Donor #${safeText(c.donor_id)}
+                                    </div>
+                                    <div style="
+                                        font-size:11px;
+                                        margin-top:5px;
+                                    ">
+                                        <strong>Address:</strong>
+                                        ${safeText(c.donor_address)}
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div>
+                                        <strong>Phone:</strong>
+                                        ${safeText(c.donor_phone)}
+                                    </div>
+                                    <div style="
+                                        font-size:11px;
+                                        margin-top:5px;
+                                    ">
+                                        <strong>Email:</strong>
+                                        ${safeText(c.donor_email)}
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="blood-badge">
+                                        ${safeText(c.blood_group)}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    ${c.distance_km != null
+                                        ? safeText(c.distance_km) + " km"
+                                        : "Local Area"}
+                                </td>
+
+                                <td>
+                                    <strong style="color:#34d399;">
+                                        ${safeText(c.acceptance_probability)}%
+                                    </strong>
+                                    <div style="
+                                        font-size:10px;
+                                        color:var(--text-muted);
+                                    ">
+                                        ${c.is_ml_predicted
+                                            ? "🤖 ML Predicted"
+                                            : "📊 Heuristic"}
+                                    </div>
+                                </td>
+
+                                <td>
+                                    ${safeText(c.composite_rank_score)}
+                                </td>
+
+                                <td>
+                                    <span style="color:#34d399;">
+                                        Eligible
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <button
+                                        type="button"
+                                        class="btn btn-primary"
+                                        onclick="callMatchedDonor(
+                                            ${Number(requestId)},
+                                            ${Number(c.donor_id)},
+                                            ${Number(radius)},
+                                            this
+                                        )"
+                                        style="white-space:nowrap;"
+                                    >
+                                        📞 Call Donor
+                                    </button>
+                                    <div
+                                        id="call-status-${Number(requestId)}-${Number(c.donor_id)}"
+                                        style="
+                                            margin-top:7px;
+                                            font-size:11px;
+                                            color:var(--text-muted);
+                                            white-space:normal;
+                                        "
+                                        aria-live="polite"
+                                    >
+                                        Not called
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="
+                margin-top:12px;
+                font-size:11px;
+                color:var(--text-muted);
+            ">
+                Calls are manual. No donor is called automatically when
+                matching is performed. A call is initiated only when
+                hospital staff clicks that donor's Call button.
+            </div>
+        `;
+
+    } catch (err) {
+        console.error("Donor matching error:", err);
+
+        container.innerHTML = `
+            <div class="empty-state" style="color:#f87171;">
+                Network error executing matching.
+            </div>
+        `;
+    }
+}
+
+
+
+async function callMatchedDonor(requestId, donorId, radius, button) {
+
+    const token = getToken();
+    const statusElement = document.getElementById(
+        `call-status-${requestId}-${donorId}`
+    );
+
+    if (!confirm(
+        "Are you sure you want to initiate a voice call to this donor?"
+    )) {
+        return;
+    }
+
+    const originalText = button.innerHTML;
+
+    button.disabled = true;
+    button.innerHTML = "Calling...";
+
+    if (statusElement) {
+        statusElement.textContent = "Initiating call...";
+    }
+
+    try {
+        const res = await fetch(
+            `/api/hospital/requests/${requestId}/donors/${donorId}/call`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    max_distance_km: radius
+                })
+            }
+        );
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+            if (statusElement) {
+                statusElement.textContent = "Call could not be initiated";
+            }
+
+            alert(data.error || "Unable to initiate donor call.");
+            return;
+        }
+
+        if (data.status === "MOCKED") {
+            if (statusElement) {
+                statusElement.textContent =
+                    "Mocked ? no real call placed";
+            }
+            return;
+        }
+
+        if (data.status === "SENT") {
+            if (statusElement) {
+                statusElement.textContent =
+                    "Call accepted by Twilio ? waiting for status...";
+            }
+
+            const statusUrl =
+                `/api/hospital/requests/${requestId}/donors/${donorId}/call-status`;
+
+            const statusLabels = {
+                queued: "Call queued",
+                initiated: "Call initiating",
+                ringing: "Ringing ? waiting for donor",
+                "in-progress": "Answered ? call connected",
+                completed: "Call ended",
+                busy: "Busy ? donor line was busy",
+                failed: "Call failed",
+                "no-answer": "No answer",
+                canceled: "Call canceled",
+                mocked: "Mocked ? no real call placed",
+                not_called: "Not called"
+            };
+
+            for (let attempt = 0; attempt < 30; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 3000));
+
+                const statusRes = await fetch(statusUrl, {
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                });
+
+                if (!statusRes.ok) {
+                    if (statusElement) {
+                        statusElement.textContent =
+                            "Call initiated ? unable to refresh status";
+                    }
+                    break;
+                }
+
+                const callData = await statusRes.json();
+                const callStatus = String(
+                    callData.call_status || ""
+                ).toLowerCase();
+
+                let label = statusLabels[callStatus];
+
+                if (callStatus === "completed") {
+                    label = callData.call_answered
+                        ? "Call ended after connection"
+                        : "Call ended ? connection not confirmed";
+                }
+
+                if (statusElement && label) {
+                    statusElement.textContent = label;
+                }
+
+                if ([
+                    "completed",
+                    "busy",
+                    "failed",
+                    "no-answer",
+                    "canceled",
+                    "mocked"
+                ].includes(callStatus)) {
+                    break;
+                }
+            }
+        }
+
+    } catch (err) {
+        console.error("Manual donor call error:", err);
+
+        if (statusElement) {
+            statusElement.textContent =
+                "Network error ? status unavailable";
+        }
+
+        alert("Network error while initiating or checking donor call.");
+
+    } finally {
+        button.disabled = false;
+        button.innerHTML = originalText;
+    }
+}
+    // ---------------------------------------------------------
+    // 5. DONOR RESPONSES & COORDINATION
+    // ---------------------------------------------------------
+    async function loadDonorResponses() {
+      const token = getToken();
+      const tbody = document.getElementById("responsesTableBody");
+
+      const safeText = (value) => String(value ?? "Not provided").replace(
+        /[&<>"']/g,
+        char => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[char]
+      );
+
+      try {
+        const res = await fetch("/api/hospital/requests", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        if (!res.ok) {
+          throw new Error("Failed to fetch hospital requests.");
+        }
+
+        const data = await res.json();
+        const requests = data.requests || [];
+
+        const activeRequests = requests.filter(
+          r => r.accepted_donors_count > 0
+        );
+
+        const detailPromises = activeRequests.map(async r => {
+          try {
+            const detailRes = await fetch(`/api/hospital/requests/${r.id}`, {
+              headers: { "Authorization": `Bearer ${token}` }
+            });
+
+            if (!detailRes.ok) return [];
+
+            const detail = await detailRes.json();
+
+            return (detail.donations || []).map(d => ({
+              ...d,
+              request_ref: r.reference
+            }));
+          } catch (e) {
+            console.error("Failed to load request details:", e);
+            return [];
+          }
+        });
+
+        const detailsNested = await Promise.all(detailPromises);
+
+        const allResponses = detailsNested
+          .flat()
+          .filter(resp => ["accepted", "completed"].includes(resp.status));
+
+        if (allResponses.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="empty-state">
+                No accepted donor responses recorded yet.
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = allResponses.map(resp => {
+          const phone = String(resp.donor_phone || "");
+          const validPhone = phone !== "Not provided" &&
+            phone !== "Restricted until donor accepts" &&
+            /^[+0-9\s()-]+$/.test(phone);
+
+          const phoneLink = validPhone
+            ? `<a class="btn btn-emerald btn-sm"
+                 href="tel:${safeText(phone.replace(/[\s()-]/g, ""))}">
+                 Call Donor
+               </a>`
+            : `<span>Not provided</span>`;
+
+          const email = String(resp.donor_email || "");
+          const validEmail = email.includes("@") &&
+            email !== "Not provided" &&
+            email !== "Restricted until donor accepts";
+
+          const emailDisplay = validEmail
+            ? `<a href="mailto:${encodeURIComponent(email)}">${safeText(email)}</a>`
+            : safeText(email);
+
+          const status = safeText(resp.status);
+
+          return `
+            <tr>
+              <td><strong>${safeText(resp.request_ref)}</strong></td>
+
+              <td>
+                <strong>${safeText(resp.donor_name)}</strong>
+                <div style="font-size:12px; margin-top:5px; color:var(--text-secondary);">
+                  <div><strong>Email:</strong> ${emailDisplay}</div>
+                  <div><strong>Address:</strong> ${safeText(resp.donor_address)}</div>
+                </div>
+              </td>
+
+              <td>
+                <span class="blood-badge">
+                  ${safeText(resp.donor_blood_group)}
+                </span>
+              </td>
+
+              <td>
+                <div style="font-family:var(--font-mono); margin-bottom:8px;">
+                  ${safeText(phone)}
+                </div>
+                ${phoneLink}
+              </td>
+
+              <td>
+                <span class="status-badge status-${status}">
+                  ${status}
+                </span>
+              </td>
+
+              <td>${safeText(resp.accepted_at || "Recent")}</td>
+
+              <td>
+                ${resp.status === "accepted"
+                  ? `<button class="btn btn-emerald btn-sm"
+                       onclick="completeDonation(${Number(resp.donation_id)})">
+                       Confirm Donation ?
+                     </button>`
+                  : '<span style="color:#34d399; font-weight:700;">Completed</span>'}
+              </td>
+            </tr>`;
+        }).join("");
+
+      } catch (err) {
+        console.error("Failed to load donor responses:", err);
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="empty-state">
+              Failed to load donor responses. Please refresh the page.
+            </td>
+          </tr>`;
+      }
+    }
+
+    async function completeDonation(donationHistoryId) {
+      if (!confirm("Confirm that this blood donation has been successfully completed?\n\nThis will activate the donor's authoritative 90-day clinical rest period.")) return;
+
+      const token = getToken();
+      const notes = prompt("Clinical notes / verification details (optional):") || "Completed at hospital facility";
+
+      try {
+        const res = await fetch(`/api/hospital/donations/${donationHistoryId}/complete`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ notes: notes, units_donated: 1 })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          alert(`Donation successfully confirmed!\nNext eligible date for donor is ${data.next_eligible_date} (90-day cooldown active).`);
+          loadDonorResponses();
+          loadHospitalOverview();
+          loadDonationTracking();
+        } else {
+          alert(data.error || "Failed to confirm donation completion.");
+        }
+      } catch (err) {
+        alert("Network error confirming donation completion.");
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. DONATION TRACKER
+    // ---------------------------------------------------------
+    async function loadDonationTracking() {
+      const token = getToken();
+      const tbody = document.getElementById("trackingTableBody");
+
+      try {
+        const res = await fetch("/api/hospital/requests", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const requests = data.requests || [];
+
+        let trackingRows = [];
+        for (const r of requests) {
+          const detailRes = await fetch(`/api/hospital/requests/${r.id}`, {
+            headers: { "Authorization": `Bearer ${token}` }
+          });
+          const detail = await detailRes.json();
+          const donations = detail.donations || [];
+          donations.forEach(d => {
+            trackingRows.push({ ...d, request_ref: r.reference, req_id: r.id });
+          });
+        }
+
+        if (trackingRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No donation tracking records on file.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = trackingRows.map(row => `
+          <tr>
+            <td><strong>${row.request_ref}</strong></td>
+            <td>${row.donor_name}</td>
+            <td><span class="blood-badge">${row.donor_blood_group}</span></td>
+            <td>${row.accepted_at || "—"}</td>
+            <td><span class="status-badge status-${row.status}">${row.status}</span></td>
+            <td>
+              ${row.status === 'completed' 
+                ? `<span style="color:#34d399; font-weight:700;">Completed (${row.completed_at})</span>` 
+                : '<span style="color:#fbbf24;">In Progress</span>'}
+            </td>
+            <td>
+              ${row.status === 'accepted' 
+                ? `<button class="btn btn-emerald btn-sm" onclick="completeDonation(${row.donation_id})">Confirm Completion</button>` 
+                : `<span style="font-size:11px; color:var(--crimson-400);">90-Day Cooldown Enforced</span>`}
+            </td>
+          </tr>
+        `).join("");
+
+      } catch (err) {
+        console.error("Failed to load donation tracking:", err);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 7. REQUEST DETAIL MODAL
+    // ---------------------------------------------------------
+    async function openRequestDetail(requestId) {
+      const token = getToken();
+      const modal = document.getElementById("requestDetailModal");
+
+      try {
+        const res = await fetch(`/api/hospital/requests/${requestId}`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          alert("Could not load request details.");
+          return;
+        }
+
+        const data = await res.json();
+        document.getElementById("modalRefTitle").textContent = data.reference;
+        const statusBadge = document.getElementById("modalStatusBadge");
+        statusBadge.textContent = data.status.toUpperCase();
+        statusBadge.className = `status-badge status-${data.status}`;
+
+        document.getElementById("modalBloodUnits").textContent = `${data.blood_group} (${data.units} Unit(s)) - ${data.priority.toUpperCase()}`;
+        document.getElementById("modalLocationText").textContent = data.location;
+
+        // Timeline
+        const timeline = data.timeline || [];
+        document.getElementById("modalTimeline").innerHTML = timeline.map((item, idx) => `
+          <div class="timeline-item">
+            <div class="timeline-dot ${item.status === 'completed' ? 'completed' : (item.status === 'in_progress' ? 'active' : '')}">
+              ${item.status === 'completed' ? '✓' : ''}
+            </div>
+            <div class="timeline-title">${item.stage}</div>
+            <div class="timeline-desc">${item.detail}</div>
+            <div class="timeline-time">${item.timestamp || "Pending"}</div>
+          </div>
+        `).join("");
+
+        // Donors list
+        const donations = data.donations || [];
+        const donorsListDiv = document.getElementById("modalDonorsList");
+        if (donations.length === 0) {
+          donorsListDiv.innerHTML = `<span style="color:var(--text-muted);">No donors have accepted this request yet.</span>`;
+        } else {
+          donorsListDiv.innerHTML = donations.map(d => `
+            <div style="background:var(--bg-surface-elevated); padding:10px 14px; border-radius:var(--radius-sm); margin-bottom:8px; border:1px solid var(--border-subtle);">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>${d.donor_name} (${d.donor_blood_group})</strong>
+                <span class="status-badge status-${d.status}">${d.status}</span>
+              </div>
+              <div style="font-size:12px; color:#60a5fa; margin-top:4px;">Phone: ${d.donor_phone}</div>
+            </div>
+          `).join("");
+        }
+
+        modal.classList.add("active");
+      } catch (err) {
+        console.error("Failed to load details:", err);
+      }
+    }
+
+    function closeDetailModal() {
+      document.getElementById("requestDetailModal").classList.remove("active");
+    }
+
+    // ---------------------------------------------------------
+    // 8. HOSPITAL PROFILE
+    // ---------------------------------------------------------
+    async function loadHospitalProfile() {
+      const token = getToken();
+      try {
+        const res = await fetch("/api/hospital/profile", {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        const data = await res.json();
+        document.getElementById("profFacilityName").value = data.name || "";
+        document.getElementById("profEmail").value = data.email || "";
+        document.getElementById("profPhone").value = data.phone || "";
+        document.getElementById("profLocation").value = data.location || "";
+        document.getElementById("profLat").value = data.latitude || "";
+        document.getElementById("profLon").value = data.longitude || "";
+      } catch (err) {
+        console.error("Failed to load profile:", err);
+      }
+    }
+
+    document.getElementById("hospitalProfileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = getToken();
+      const statusMsg = document.getElementById("profStatusMsg");
+      const phone = document.getElementById("profPhone").value.trim();
+      const location = document.getElementById("profLocation").value.trim();
+      const latVal = document.getElementById("profLat").value;
+      const lonVal = document.getElementById("profLon").value;
+
+      try {
+        const res = await fetch("/api/hospital/profile", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            phone: phone,
+            location: location,
+            latitude: latVal ? parseFloat(latVal) : null,
+            longitude: lonVal ? parseFloat(lonVal) : null,
+          })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          statusMsg.textContent = "✓ Hospital profile updated successfully!";
+          statusMsg.style.color = "#34d399";
+        } else {
+          statusMsg.textContent = data.error || "Update failed.";
+          statusMsg.style.color = "#f87171";
+        }
+      } catch (err) {
+        statusMsg.textContent = "Network error saving profile.";
+        statusMsg.style.color = "#f87171";
+      }
+    });
+
+    // ---------------------------------------------------------
+    // INITIALIZATION & REAL-TIME WEBSOCKET
+    // ---------------------------------------------------------
+    document.addEventListener("DOMContentLoaded", () => {
+      loadHospitalOverview();
+      loadHospitalRequests();
+
+      // Poll every 25 seconds
+      setInterval(() => {
+        loadHospitalOverview();
+      }, 25000);
+
+      // Authenticated, account-specific WebSocket updates
+      if (typeof io === "function") {
+        try {
+          const token = getToken();
+
+          if (token) {
+            const socket = io({
+              auth: { token: token }
+            });
+
+            socket.on("new_request", () => {
+              loadHospitalOverview();
+              loadHospitalRequests();
+            });
+
+            socket.on("new_notification", () => {
+              loadHospitalOverview();
+            });
+
+            socket.on("hospital_escalation_alert", (data) => {
+              loadHospitalOverview();
+              loadHospitalRequests();
+              console.info("Hospital escalation alert:", data);
+            });
+          } else {
+            console.warn("Hospital WebSocket not connected: JWT missing.");
+          }
+        } catch (e) {
+          console.warn("Socket.io optional:", e);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

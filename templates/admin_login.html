@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>RedPulse | Administrator Portal</title>
+
+  <!-- Early Theme Init Script to Eliminate FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('redpulse_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    input, button { font: inherit; }
+
+    .card {
+      width: min(450px, 100%);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 42px 36px;
+      box-shadow: var(--shadow-lg);
+      transition: all 0.25s ease;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      color: white;
+      box-shadow: var(--shadow-sm);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      background: var(--primary-light);
+      color: var(--primary-color);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-top: 4px;
+    }
+
+    p.subtitle {
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      margin: 0 0 24px;
+      line-height: 1.5;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      background: var(--input-background);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      outline: none;
+      transition: all .2s;
+    }
+
+    input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px var(--input-focus-ring);
+    }
+
+    .btn-submit {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--primary-color);
+      color: white;
+      font-weight: 750;
+      font-size: 14.5px;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: all .2s;
+      box-shadow: var(--shadow-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-submit:disabled {
+      opacity: .75;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .message {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .message.error {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
+    }
+
+    .message.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .demo-box {
+      margin-top: 18px;
+      padding: 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .demo-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--primary-color);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .demo-btn:hover {
+      border-color: var(--primary-color);
+      background: var(--primary-light);
+    }
+
+    .footer-link {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .footer-link a {
+      color: var(--primary-color);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .footer-link a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <div class="brand-bar">
+      <a href="/" class="brand">
+        <div class="brand-mark" aria-hidden="true">🛡️</div>
+        <div>
+          <h1>RedPulse</h1>
+          <div class="badge">Operations Center</div>
+        </div>
+      </a>
+      <button class="theme-toggle-btn on-light-surface" data-theme-toggle type="button" aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+    </div>
+
+    <p class="subtitle">Enter administrative credentials to access system telemetry, user audits, and emergency matching.</p>
+
+    <form id="adminLoginForm" novalidate>
+      <div class="form-group">
+        <label for="email">Admin Email</label>
+        <input type="email" id="email" required autocomplete="username" placeholder="admin@redpulse.org">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••••••">
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn-submit">
+        <span>Authenticate as Admin →</span>
+      </button>
+
+      <div id="statusMessage" class="message"></div>
+    </form>
+
+    <div class="demo-box">
+      <div style="color: var(--text-secondary);">🔑 <strong>Demo Admin:</strong> <code>admin@redpulse.org</code></div>
+      <button type="button" class="demo-btn" onclick="fillAdmin('admin@redpulse.org', 'password123')">Auto-fill Admin Credentials</button>
+    </div>
+
+    <div class="footer-link">
+      Need donor or recipient access? <a href="/login-page">User Login</a>
+    </div>
+  </div>
+
+  <script>
+    function fillAdmin(e, p) {
+      document.getElementById('email').value = e;
+      document.getElementById('password').value = p;
+    }
+
+    const form = document.getElementById("adminLoginForm");
+    const msg = document.getElementById("statusMessage");
+    const btn = document.getElementById("submitBtn");
+    let isSubmitting = false;
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      msg.className = "message";
+      msg.textContent = "";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!email || !password) {
+        msg.textContent = "Please provide your email and password.";
+        msg.className = "message error";
+        return;
+      }
+
+      isSubmitting = true;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> <span>Verifying credentials…</span>`;
+
+      try {
+        const res = await fetch("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          msg.textContent = data.error || "Authentication failed. Check your credentials.";
+          msg.className = "message error";
+          isSubmitting = false;
+          btn.disabled = false;
+          btn.innerHTML = "<span>Authenticate as Admin →</span>";
+          return;
+        }
+
+        if (data.role !== "admin") {
+          msg.textContent = "Access denied: This portal is strictly for administrators.";
+          msg.className = "message error";
+          isSubmitting = false;
+          btn.disabled = false;
+          btn.innerHTML = "<span>Authenticate as Admin →</span>";
+          return;
+        }
+
+        const token = data.access_token || data.token;
+        localStorage.setItem("access_token", token);
+        localStorage.setItem("token", token);
+        localStorage.setItem("user_role", data.role);
+
+        msg.textContent = "Authentication verified. Opening Admin Dashboard…";
+        msg.className = "message success";
+
+        // Direct redirect without artificial wait
+        window.location.assign("/admin/dashboard");
+
+      } catch (err) {
+        msg.textContent = "Network error. Please verify the RedPulse server is running.";
+        msg.className = "message error";
+        isSubmitting = false;
+        btn.disabled = false;
+        btn.innerHTML = "<span>Authenticate as Admin →</span>";
+      }
+    });
+  </script>
+</body>
+</html>

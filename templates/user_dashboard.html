@@ -1,0 +1,2120 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("redpulse_theme");
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" ? "dark" : "light"
+        );
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#a9142a">
+
+  <title>RedPulse | User Emergency Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --red: #b51e35;
+      --red-dark: #861329;
+      --red-light: #fff0f2;
+      --ink: #1e2532;
+      --muted: #6b7280;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      --radius: 16px;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    .topbar {
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 12px 6%;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: linear-gradient(135deg, #e11d48, #9f1239);
+      border-radius: 12px;
+      font-size: 20px;
+    }
+
+    .brand span {
+      color: var(--red);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: white;
+      color: var(--ink);
+      transition: all 0.2s;
+    }
+
+    .btn-sm:hover {
+      background: #f1f5f9;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #881337, #be123c 60%, #e11d48);
+      color: white;
+      border-radius: var(--radius);
+      padding: 36px 40px;
+      margin-bottom: 28px;
+      box-shadow: 0 14px 35px rgba(190, 18, 60, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 15px;
+      opacity: 0.9;
+      max-width: 650px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subheading {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 22px;
+    }
+
+    .loc-toggle-wrap {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 20px;
+      gap: 4px;
+    }
+
+    .loc-tab-btn {
+      flex: 1;
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .loc-tab-btn.active {
+      background: white;
+      color: var(--red-dark);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .loc-panel {
+      display: none;
+    }
+
+    .loc-panel.active {
+      display: block;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 14px;
+      color: var(--ink);
+      transition: all 0.2s;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--red);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+    }
+
+    .field select:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    .gps-box {
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .btn-detect {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: white;
+      border: 0;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s;
+    }
+
+    .btn-detect:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-detect:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .detected-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px 20px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--red), #e11d48);
+      color: white;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(181, 30, 53, 0.25);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(181, 30, 53, 0.35);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: wait;
+      transform: none;
+    }
+
+    .message {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .message.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .message.success {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .message.info {
+      background: #e0f2fe;
+      color: #075985;
+      border: 1px solid #bae6fd;
+    }
+
+    .donor-coord-card {
+      border: 1px solid #fecdd3;
+      background: #fff5f7;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .donor-coord-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .donor-coord-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #ffe4e6;
+      color: #9f1239;
+    }
+
+    .donor-phone-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #9f1239;
+      font-weight: 700;
+      text-decoration: none;
+      font-family: var(--font-mono);
+      background: white;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #fecdd3;
+      font-size: 13px;
+    }
+
+    /* =========================================================
+       REDPULSE USER DASHBOARD — SMOOTH INTERACTION POLISH
+       Visual-only enhancement; existing functionality preserved.
+       ========================================================= */
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .topbar {
+      transition: background-color 0.3s ease, border-color 0.3s ease,
+                  box-shadow 0.3s ease;
+    }
+
+    .btn-sm {
+      transition: background-color 0.22s ease,
+                  color 0.22s ease,
+                  border-color 0.22s ease,
+                  box-shadow 0.22s ease,
+                  transform 0.22s ease;
+    }
+
+    .btn-sm:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.10);
+    }
+
+    .btn-sm:active,
+    .btn-submit:active,
+    .btn-detect:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .hero {
+      transition: box-shadow 0.3s ease, transform 0.3s ease;
+      animation: dashboardFadeUp 0.55s ease both;
+    }
+
+    .card {
+      transition: background-color 0.3s ease,
+                  border-color 0.3s ease,
+                  box-shadow 0.3s ease,
+                  transform 0.28s ease;
+      animation: dashboardFadeUp 0.55s ease both;
+    }
+
+    .content-grid > .card {
+      animation-delay: 0.08s;
+    }
+
+    .content-grid > div > .card:first-child {
+      animation-delay: 0.16s;
+    }
+
+    .content-grid > div > .card:nth-child(2) {
+      animation-delay: 0.24s;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 38px rgba(15, 23, 42, 0.10);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      transition: background-color 0.22s ease,
+                  color 0.22s ease,
+                  border-color 0.22s ease,
+                  box-shadow 0.22s ease;
+    }
+
+    .field input:hover,
+    .field select:hover,
+    .field textarea:hover {
+      border-color: #94a3b8;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+    }
+
+    .loc-toggle-wrap {
+      transition: background-color 0.25s ease;
+    }
+
+    .loc-tab-btn {
+      transition: background-color 0.22s ease,
+                  color 0.22s ease,
+                  box-shadow 0.22s ease,
+                  transform 0.22s ease;
+    }
+
+    .loc-tab-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-submit {
+      transition: box-shadow 0.25s ease,
+                  transform 0.22s ease,
+                  filter 0.22s ease;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .btn-detect {
+      transition: box-shadow 0.22s ease,
+                  transform 0.22s ease,
+                  filter 0.22s ease;
+    }
+
+    .btn-detect:hover:not(:disabled) {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+    }
+
+    .gps-box,
+    .donor-coord-card,
+    .message {
+      transition: background-color 0.25s ease,
+                  border-color 0.25s ease,
+                  box-shadow 0.25s ease;
+    }
+
+    .donor-phone-btn {
+      transition: background-color 0.2s ease,
+                  color 0.2s ease,
+                  border-color 0.2s ease,
+                  transform 0.2s ease;
+    }
+
+    .donor-phone-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid rgba(59, 130, 246, 0.55);
+      outline-offset: 3px;
+    }
+
+    @keyframes dashboardFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  
+    /* USER DASHBOARD BRAND DARK MODE FIX */
+    [data-theme="dark"] .topbar .brand {
+      color: #F8FAFC !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+
+    [data-theme="dark"] .topbar .brand span {
+      color: #FB7185 !important;
+    }
+
+    [data-theme="dark"] .topbar .brand-mark {
+      color: #FFFFFF !important;
+      background: linear-gradient(135deg, #E11D48, #9F1239) !important;
+    }
+
+    /* USER DASHBOARD BRAND TEXT VISIBILITY FIX */
+    [data-theme="dark"] .topbar .brand > div:last-child {
+        color: #F8FAFC !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    [data-theme="dark"] .topbar .brand > div:last-child span {
+        color: #FB7185 !important;
+    }
+</style>
+</head>
+
+<body>
+
+  <nav class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-mark">✚</div>
+      <div>Red<span>Pulse</span></div>
+    </a>
+
+    <div class="top-right">
+      <button class="theme-toggle-btn on-light-surface"
+              data-theme-toggle
+              type="button"
+              aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+
+      <a href="/request-history" class="btn-sm">📋 My Request History</a>
+      <a href="/live-tracking" class="btn-sm">📍 Live Tracking</a>
+
+      <button class="btn-sm"
+              onclick="logout()"
+              style="color:#9f1239;border-color:#fecdd3;">
+        Log out
+      </button>
+    </div>
+  </nav>
+
+  <main>
+
+    <section class="hero">
+      <div>
+        <div class="hero-badge">♥ Clinical Blood Network</div>
+        <h1>Urgent Blood Request Portal</h1>
+        <p>
+          Coordinate emergency blood units with nearby verified donors and clinical blood banks.
+          Complete geographic routing, district fallback, and privacy-shielded donor matching.
+        </p>
+      </div>
+    </section>
+
+    <div class="content-grid">
+
+      <div class="card">
+
+        <h2><span>🩸</span> Create Blood Request</h2>
+
+        <p class="subheading">
+          Enter patient medical requirements and target hospital location.
+        </p>
+
+        <form id="bloodForm">
+
+          <div class="form-row">
+
+            <div class="field">
+              <label for="patient_name">Patient Name</label>
+              <input id="patient_name"
+                     name="patient_name"
+                     type="text"
+                     placeholder="e.g. John Doe"
+                     required>
+            </div>
+
+            <div class="field">
+              <label for="blood_group">Blood Group Needed</label>
+              <select id="blood_group" name="blood_group" required>
+                <option value="">Select Blood Group</option>
+                <option value="A+">A Positive (A+)</option>
+                <option value="A-">A Negative (A−)</option>
+                <option value="B+">B Positive (B+)</option>
+                <option value="B-">B Negative (B−)</option>
+                <option value="AB+">AB Positive (AB+)</option>
+                <option value="AB-">AB Negative (AB−)</option>
+                <option value="O+">O Positive (O+)</option>
+                <option value="O-">O Negative (O−)</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-row">
+
+            <div class="field">
+              <label for="units">Units Required</label>
+              <input id="units"
+                     name="units"
+                     type="number"
+                     min="1"
+                     max="10"
+                     value="1"
+                     required>
+              <p class="field-hint">Max 10 units per clinical request.</p>
+            </div>
+
+            <div class="field">
+              <label for="priority">Urgency Level</label>
+              <select id="priority" name="priority" required>
+                <option value="normal">Normal (Scheduled / Within 24h)</option>
+                <option value="high">High (Urgent / Next 6h)</option>
+                <option value="emergency">Emergency (Immediate Life-Threatening)</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-row">
+
+            <div class="field">
+              <label for="required_by">Required By Date / Time</label>
+              <input id="required_by"
+                     name="required_by"
+                     type="datetime-local"
+                     required>
+            </div>
+
+            <div class="field">
+              <label for="contact_phone">Requester Contact Phone</label>
+              <input id="contact_phone"
+                     name="contact_phone"
+                     type="tel"
+                     placeholder="+91 98765 43210"
+                     required>
+            </div>
+
+          </div>
+
+          <label style="font-size:12px;font-weight:700;text-transform:uppercase;color:#475569;display:block;margin-bottom:8px;">
+            Location Specification
+          </label>
+
+          <div class="loc-toggle-wrap">
+
+            <button type="button"
+                    class="loc-tab-btn active"
+                    id="tabBtnManual"
+                    onclick="switchLocTab('manual')">
+              🏢 Option A: Manual Location Entry
+            </button>
+
+            <button type="button"
+                    class="loc-tab-btn"
+                    id="tabBtnDetect"
+                    onclick="switchLocTab('detect')">
+              📍 Option B: Detect GPS Location
+            </button>
+
+          </div>
+
+          <!-- MANUAL LOCATION -->
+
+          <div class="loc-panel active" id="panelManual">
+
+            <div class="form-row">
+
+              <div class="field">
+                <label for="country">Country</label>
+                <select id="country" onchange="loadStates()">
+                  <option value="India">India</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="state">State / Province</label>
+                <select id="state" onchange="loadDistricts()">
+                  <option value="">Select State</option>
+                </select>
+              </div>
+
+            </div>
+
+            <div class="form-row">
+
+              <div class="field">
+                <label for="district">District / Regional Zone</label>
+                <select id="district"
+                        onchange="loadCitiesForDistrict()"
+                        disabled>
+                  <option value="">Select District</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="city">City (Optional)</label>
+                <select id="city"
+                        onchange="onCitySelected()"
+                        disabled>
+                  <option value="">Select District First</option>
+                </select>
+              </div>
+
+            </div>
+
+            <div class="field">
+              <label for="hospital_select">Hospital Selection</label>
+              <select id="hospital_select"
+                      onchange="onHospitalSelected()">
+                <option value="">Select a district or city first</option>
+              </select>
+
+              <p class="field-hint" id="hospitalHint">
+                Select a state, district and optionally a city to search for hospitals.
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="location_text">Hospital / Delivery Location Detail</label>
+              <input id="location_text"
+                     name="location"
+                     type="text"
+                     placeholder="e.g. City General Hospital, Emergency Ward 3"
+                     required>
+              <p class="field-hint">
+                You can enter a hospital manually if it is not listed.
+              </p>
+            </div>
+
+          </div>
+
+          <!-- GPS LOCATION -->
+
+          <div class="loc-panel" id="panelDetect">
+
+            <div class="gps-box">
+
+              <div style="font-size:26px;margin-bottom:6px;">🛰️</div>
+
+              <div style="font-weight:700;font-size:14px;margin-bottom:4px;">
+                Browser GPS Consent Required
+              </div>
+
+              <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">
+                Your coordinates are requested only after you explicitly grant permission.
+              </p>
+
+              <button type="button"
+                      class="btn-detect"
+                      id="detectBtn"
+                      onclick="requestBrowserLocation()">
+                <span>📍</span> Share Current Location
+              </button>
+
+              <div id="detectedStatus"
+                   class="detected-badge"
+                   style="display:none;">
+              </div>
+
+            </div>
+
+            <div class="field">
+              <label for="detected_address_review">Review & Correct Detected Address</label>
+
+              <input id="detected_address_review"
+                     type="text"
+                     placeholder="Detected location will appear here">
+
+              <p class="field-hint">
+                You may edit or refine this detected address if needed.
+              </p>
+            </div>
+
+          </div>
+
+          <input type="hidden" id="latitude" name="latitude">
+          <input type="hidden" id="longitude" name="longitude">
+          <input type="hidden" id="hospital_id" name="hospital_id">
+
+          <div class="field">
+            <label for="notes">Clinical Notes (Optional)</label>
+            <textarea id="notes"
+                      name="notes"
+                      rows="2"
+                      placeholder="e.g. Surgery scheduled, patient in ICU, cross-matching ready"></textarea>
+          </div>
+
+          <button class="btn-submit"
+                  id="submitButton"
+                  type="submit">
+            <span>＋</span> Submit Blood Request
+          </button>
+
+          <div id="requestMessage"
+               class="message"
+               role="status"
+               aria-live="polite">
+          </div>
+
+        </form>
+      </div>
+
+      <!-- RIGHT SIDE -->
+
+      <div>
+
+        <div class="card" style="margin-bottom:24px;">
+
+          <h2><span>🤝</span> Live Accepted Donors</h2>
+
+          <p class="subheading">
+            Direct coordination details appear here when a verified donor accepts.
+          </p>
+
+          <div id="acceptedDonorsContainer">
+            <div style="text-align:center;padding:24px 10px;color:var(--muted);font-size:13px;">
+              No active accepted donor commitments at this moment.
+              <br>
+              Active acceptances will expose emergency contact details here.
+            </div>
+          </div>
+
+        </div>
+
+        <div class="card">
+
+          <h2><span>ℹ️</span> Request Lifecycle</h2>
+
+          <div style="font-size:13px;color:#475569;display:grid;gap:14px;margin-top:14px;">
+
+            <div style="display:flex;gap:10px;">
+              <span style="font-weight:800;color:#be123c;">1.</span>
+              <span>
+                <strong>Hierarchical Dispatch:</strong>
+                The system contacts nearby available donors within your city and expands to district-level when needed.
+              </span>
+            </div>
+
+            <div style="display:flex;gap:10px;">
+              <span style="font-weight:800;color:#be123c;">2.</span>
+              <span>
+                <strong>Privacy Shielding:</strong>
+                Donor personal contacts remain shielded until a donor reviews the request and clicks Accept.
+              </span>
+            </div>
+
+            <div style="display:flex;gap:10px;">
+              <span style="font-weight:800;color:#be123c;">3.</span>
+              <span>
+                <strong>90-Day Clinical Rest:</strong>
+                The 90-day cooldown starts only after authorized clinical donation completion.
+              </span>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // ============================================================
+    // GLOBAL STATE
+    // ============================================================
+
+    let activeLocTab = "manual";
+
+    let hospitalRequestController = null;
+    let hospitalRequestSequence = 0;
+
+    let districtRequestSequence = 0;
+    let cityRequestSequence = 0;
+
+    // ============================================================
+    // COMMON HELPERS
+    // ============================================================
+
+    function getElement(id) {
+      return document.getElementById(id);
+    }
+
+    function setOptions(select, placeholder, items, getValue, getLabel) {
+      select.innerHTML = "";
+
+      const first = document.createElement("option");
+      first.value = "";
+      first.textContent = placeholder;
+      select.appendChild(first);
+
+      (items || []).forEach(item => {
+        const option = document.createElement("option");
+
+        option.value = getValue(item);
+        option.textContent = getLabel(item);
+
+        select.appendChild(option);
+      });
+    }
+
+    async function fetchJSON(url, options = {}) {
+      const response = await fetch(url, options);
+
+      let data;
+
+      try {
+        data = await response.json();
+      } catch (error) {
+        throw new Error("The server returned an invalid response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || `Request failed with status ${response.status}`
+        );
+      }
+
+      return data;
+    }
+
+    // ============================================================
+    // AUTHENTICATION
+    // ============================================================
+
+    function getToken() {
+      return localStorage.getItem("access_token") ||
+             localStorage.getItem("token");
+    }
+
+    function logout() {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("token");
+      localStorage.removeItem("user_id");
+      localStorage.removeItem("user_role");
+
+      window.location.href = "/login";
+    }
+
+    // ============================================================
+    // INITIALIZATION
+    // ============================================================
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const token = getToken();
+
+      if (!token) {
+        window.location.href = "/login";
+        return;
+      }
+
+      const now = new Date();
+      now.setHours(now.getHours() + 4);
+
+      const isoLocal = new Date(
+        now.getTime() - now.getTimezoneOffset() * 60000
+      ).toISOString().slice(0, 16);
+
+      getElement("required_by").value = isoLocal;
+
+      getElement("detected_address_review").addEventListener(
+        "input",
+        function () {
+          if (activeLocTab === "detect") {
+            getElement("location_text").value = this.value;
+          }
+        }
+      );
+
+      loadStates();
+      loadActiveAcceptances();
+    });
+
+    // ============================================================
+    // LOCATION TAB SWITCHING
+    // ============================================================
+
+    function switchLocTab(tab) {
+      activeLocTab = tab;
+
+      getElement("tabBtnManual").classList.toggle(
+        "active",
+        tab === "manual"
+      );
+
+      getElement("tabBtnDetect").classList.toggle(
+        "active",
+        tab === "detect"
+      );
+
+      getElement("panelManual").classList.toggle(
+        "active",
+        tab === "manual"
+      );
+
+      getElement("panelDetect").classList.toggle(
+        "active",
+        tab === "detect"
+      );
+    }
+
+    // ============================================================
+    // RESET LOCATION DEPENDENCIES
+    // ============================================================
+
+    function resetHospitalSelection(
+      message = "Select a district or city first"
+    ) {
+      const select = getElement("hospital_select");
+
+      setOptions(select, message, [], () => "", () => "");
+
+      getElement("hospital_id").value = "";
+      getElement("location_text").value = "";
+
+      getElement("hospitalHint").textContent =
+        "Select a district and optionally a city to search for hospitals.";
+
+      hospitalRequestSequence++;
+
+      if (hospitalRequestController) {
+        hospitalRequestController.abort();
+        hospitalRequestController = null;
+      }
+    }
+
+    function resetCities() {
+      const citySelect = getElement("city");
+
+      setOptions(
+        citySelect,
+        "Select District First",
+        [],
+        () => "",
+        () => ""
+      );
+
+      citySelect.disabled = true;
+
+      getElement("latitude").value = "";
+      getElement("longitude").value = "";
+
+      resetHospitalSelection();
+    }
+
+    function resetDistricts() {
+      setOptions(
+        getElement("district"),
+        "Select District",
+        [],
+        () => "",
+        () => ""
+      );
+
+      getElement("district").disabled = true;
+
+      resetCities();
+    }
+
+    // ============================================================
+    // LOAD STATES
+    // ============================================================
+
+    async function loadStates() {
+      const country = getElement("country").value;
+      const stateSelect = getElement("state");
+
+      resetDistricts();
+
+      stateSelect.disabled = true;
+
+      setOptions(
+        stateSelect,
+        "Loading states...",
+        [],
+        () => "",
+        () => ""
+      );
+
+      try {
+        const params = new URLSearchParams({ country });
+
+        const data = await fetchJSON(
+          `/api/locations/states?${params.toString()}`
+        );
+
+        const states = data.states || [];
+
+        setOptions(
+          stateSelect,
+          states.length ? "Select State" : "No states available",
+          states,
+          state => typeof state === "string" ? state : state.name,
+          state => typeof state === "string" ? state : state.name
+        );
+
+        stateSelect.disabled = false;
+
+        if (country === "India" &&
+            states.some(state =>
+              (typeof state === "string" ? state : state.name) === "Karnataka"
+            )) {
+          stateSelect.value = "Karnataka";
+          await loadDistricts();
+        }
+
+      } catch (error) {
+        console.error("State loading failed:", error);
+
+        setOptions(
+          stateSelect,
+          "Unable to load states",
+          [],
+          () => "",
+          () => ""
+        );
+
+        getElement("hospitalHint").textContent = error.message;
+      }
+    }
+
+    // ============================================================
+    // LOAD DISTRICTS FOR SELECTED STATE
+    // ============================================================
+
+    async function loadDistricts() {
+      const country = getElement("country").value;
+      const state = getElement("state").value;
+
+      const districtSelect = getElement("district");
+      const currentRequest = ++districtRequestSequence;
+
+      resetDistricts();
+
+      if (!state) {
+        return;
+      }
+
+      districtSelect.disabled = true;
+
+      setOptions(
+        districtSelect,
+        "Loading districts...",
+        [],
+        () => "",
+        () => ""
+      );
+
+      try {
+        const params = new URLSearchParams({
+          country,
+          state
+        });
+
+        const data = await fetchJSON(
+          `/api/locations/districts?${params.toString()}`
+        );
+
+        if (currentRequest !== districtRequestSequence) {
+          return;
+        }
+
+        const districts = data.districts || [];
+
+        setOptions(
+          districtSelect,
+          districts.length ? "Select District" : "No districts available",
+          districts,
+          district => typeof district === "string" ? district : district.name,
+          district => typeof district === "string" ? district : district.name
+        );
+
+        districtSelect.disabled = false;
+
+        getElement("hospitalHint").textContent =
+          `${districts.length} district(s) available in ${state}. Select a district to load its cities.`;
+
+      } catch (error) {
+        console.error("District loading failed:", error);
+
+        if (currentRequest !== districtRequestSequence) {
+          return;
+        }
+
+        setOptions(
+          districtSelect,
+          "Unable to load districts",
+          [],
+          () => "",
+          () => ""
+        );
+
+        getElement("hospitalHint").textContent =
+          "Could not load districts: " + error.message;
+      }
+    }
+
+    // ============================================================
+    // LOAD CITIES FOR SELECTED DISTRICT
+    // ============================================================
+
+    async function loadCitiesForDistrict() {
+      const country = getElement("country").value;
+      const state = getElement("state").value;
+      const district = getElement("district").value;
+
+      const citySelect = getElement("city");
+      const currentRequest = ++cityRequestSequence;
+
+      resetCities();
+
+      if (!state || !district) {
+        return;
+      }
+
+      citySelect.disabled = true;
+
+      setOptions(
+        citySelect,
+        "Loading cities...",
+        [],
+        () => "",
+        () => ""
+      );
+
+      try {
+        const params = new URLSearchParams({
+          country,
+          state,
+          district
+        });
+
+        const data = await fetchJSON(
+          `/api/locations/cities?${params.toString()}`
+        );
+
+        if (currentRequest !== cityRequestSequence) {
+          return;
+        }
+
+        const cities = data.cities || [];
+
+        citySelect.innerHTML = "";
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = cities.length
+          ? "Select City (Optional)"
+          : "No cities available";
+        citySelect.appendChild(placeholder);
+
+        cities.forEach(item => {
+          const cityName = typeof item === "string"
+            ? item
+            : (
+                item.city ||
+                item.name ||
+                item.cityName ||
+                item.cityNameEnglish ||
+                ""
+              );
+
+          if (!cityName) {
+            return;
+          }
+
+          const option = document.createElement("option");
+
+          option.value = cityName;
+          option.textContent = cityName;
+
+          if (typeof item === "object") {
+            option.dataset.lat = item.lat ?? item.latitude ?? "";
+            option.dataset.lng = item.lng ?? item.lon ?? item.longitude ?? "";
+            option.dataset.district = item.district || district;
+            option.dataset.placeId = item.code || item.place_id || "";
+          } else {
+            option.dataset.district = district;
+          }
+
+          citySelect.appendChild(option);
+        });
+
+        citySelect.disabled = false;
+
+        getElement("hospitalHint").textContent =
+          `${cities.length} city record(s) found in ${district}. You can select a city or search using the district.`;
+
+        // Search hospitals at district level until a city is selected.
+        loadHospitals();
+
+      } catch (error) {
+        console.error("City loading failed:", error);
+
+        if (currentRequest !== cityRequestSequence) {
+          return;
+        }
+
+        setOptions(
+          citySelect,
+          "Unable to load cities",
+          [],
+          () => "",
+          () => ""
+        );
+
+        citySelect.disabled = false;
+
+        getElement("hospitalHint").textContent =
+          "Could not load cities: " + error.message +
+          ". You can still search hospitals using the selected district.";
+
+        loadHospitals();
+      }
+    }
+
+    // ============================================================
+    // CITY SELECTION
+    // ============================================================
+
+    function onCitySelected() {
+      const citySelect = getElement("city");
+
+      const selected =
+        citySelect.options[citySelect.selectedIndex];
+
+      if (!selected || !selected.value) {
+        getElement("latitude").value = "";
+        getElement("longitude").value = "";
+
+        loadHospitals();
+        return;
+      }
+
+      const latitude = selected.dataset.lat;
+      const longitude = selected.dataset.lng;
+
+      getElement("latitude").value = latitude || "";
+      getElement("longitude").value = longitude || "";
+
+      loadHospitals();
+    }
+
+    // ============================================================
+    // DISTRICT SELECTION
+    // ============================================================
+
+    function onDistrictSelected() {
+      // A new district invalidates the previous city.
+      getElement("city").value = "";
+
+      getElement("latitude").value = "";
+      getElement("longitude").value = "";
+
+      getElement("hospital_id").value = "";
+      getElement("location_text").value = "";
+
+      loadCitiesForDistrict();
+    }
+
+    // ============================================================
+    // HOSPITAL SEARCH
+    // ============================================================
+
+    async function loadHospitals() {
+      const country = getElement("country").value;
+      const state = getElement("state").value;
+      const district = getElement("district").value;
+      const city = getElement("city").value;
+
+      const hospitalSelect = getElement("hospital_select");
+      const hint = getElement("hospitalHint");
+
+      if (!state || !district) {
+        resetHospitalSelection("Select a district first");
+        return;
+      }
+
+      if (hospitalRequestController) {
+        hospitalRequestController.abort();
+      }
+
+      hospitalRequestController = new AbortController();
+
+      const currentRequest = ++hospitalRequestSequence;
+
+      setOptions(
+        hospitalSelect,
+        "Searching hospitals...",
+        [],
+        () => "",
+        () => ""
+      );
+
+      getElement("hospital_id").value = "";
+      getElement("location_text").value = "";
+
+      hint.textContent = city
+        ? `Searching hospitals in ${city}, ${district}, ${state}...`
+        : `Searching hospitals in ${district}, ${state}...`;
+
+      const params = new URLSearchParams({
+        country,
+        state,
+        district
+      });
+
+      // Send both district and city when a city is selected.
+      if (city) {
+        params.set("city", city);
+
+        const citySelect = getElement("city");
+        const selectedCityOption =
+          citySelect.options[citySelect.selectedIndex];
+
+        const cityCode = selectedCityOption?.dataset.placeId || "";
+
+        if (cityCode) {
+          params.set("city_code", cityCode);
+        }
+      }
+
+      try {
+        const data = await fetchJSON(
+          `/api/locations/hospitals?${params.toString()}`,
+          {
+            signal: hospitalRequestController.signal
+          }
+        );
+
+        if (currentRequest !== hospitalRequestSequence) {
+          return;
+        }
+
+        const hospitals = data.hospitals || [];
+
+        hospitalSelect.innerHTML = "";
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = hospitals.length
+          ? "Choose Hospital in Selected Area"
+          : "No hospitals found";
+        hospitalSelect.appendChild(placeholder);
+
+        hospitals.forEach(hospital => {
+          const option = document.createElement("option");
+
+          option.value = hospital.id || "";
+
+          const hospitalName = hospital.name || hospital.location || "Unnamed Hospital";
+
+          option.textContent = hospital.location
+            ? `${hospitalName} (${hospital.location})`
+            : hospitalName;
+
+          option.dataset.name = hospital.name || "";
+          option.dataset.location = hospital.location || "";
+          option.dataset.lat = hospital.lat ?? "";
+          option.dataset.lng = hospital.lng ?? "";
+          option.dataset.source = hospital.source || "";
+
+          hospitalSelect.appendChild(option);
+        });
+
+        if (hospitals.length === 0) {
+          hint.textContent =
+            "No matching hospitals were returned. You can enter the hospital name and address manually below.";
+        } else {
+          hint.textContent =
+            `${hospitals.length} hospital(s) found. Select one or enter another location manually.`;
+        }
+
+      } catch (error) {
+        if (error.name === "AbortError") {
+          return;
+        }
+
+        if (currentRequest !== hospitalRequestSequence) {
+          return;
+        }
+
+        console.error("Hospital search failed:", error);
+
+        setOptions(
+          hospitalSelect,
+          "Hospital search unavailable",
+          [],
+          () => "",
+          () => ""
+        );
+
+        hint.textContent =
+          "Hospital search is temporarily unavailable. You can enter the hospital location manually.";
+      }
+    }
+
+    // ============================================================
+    // HOSPITAL SELECTION
+    // ============================================================
+
+    function onHospitalSelected() {
+      const hospitalSelect = getElement("hospital_select");
+
+      const selected =
+        hospitalSelect.options[hospitalSelect.selectedIndex];
+
+      if (!selected || !selected.dataset.name) {
+        getElement("hospital_id").value = "";
+        return;
+      }
+
+      getElement("hospital_id").value = selected.value || "";
+
+      getElement("location_text").value =
+        selected.dataset.name +
+        (selected.dataset.location
+          ? ", " + selected.dataset.location
+          : "");
+
+      if (selected.dataset.lat && selected.dataset.lng) {
+        getElement("latitude").value = selected.dataset.lat;
+        getElement("longitude").value = selected.dataset.lng;
+      }
+    }
+
+    // ============================================================
+    // GPS LOCATION DETECTION
+    // ============================================================
+
+    function requestBrowserLocation() {
+      const detectBtn = getElement("detectBtn");
+      const badge = getElement("detectedStatus");
+
+      if (!navigator.geolocation) {
+        alert(
+          "Geolocation is not supported by your browser. Please enter your location manually."
+        );
+
+        switchLocTab("manual");
+        return;
+      }
+
+      detectBtn.disabled = true;
+      detectBtn.textContent = "Acquiring coordinates...";
+
+      navigator.geolocation.getCurrentPosition(
+        async position => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+
+          getElement("latitude").value = lat;
+          getElement("longitude").value = lng;
+
+          badge.style.display = "inline-flex";
+          badge.textContent =
+            `✓ Coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+          try {
+            const data = await fetchJSON(
+              "/api/locations/reverse-geocode",
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  latitude: lat,
+                  longitude: lng
+                })
+              }
+            );
+
+            if (data.location) {
+              const loc = data.location;
+
+              const display =
+                loc.display_name ||
+                `${loc.city || "Local Area"}, ${loc.state || ""}`;
+
+              getElement("detected_address_review").value = display;
+              getElement("location_text").value = display;
+
+              badge.textContent =
+                `✓ Detected: ${loc.city || "Location"} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+            }
+
+          } catch (error) {
+            console.error("Reverse geocoding error:", error);
+
+            const fallback =
+              `Current Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+            getElement("detected_address_review").value = fallback;
+            getElement("location_text").value = fallback;
+
+          } finally {
+            detectBtn.disabled = false;
+            detectBtn.textContent = "📍 Re-acquire Location";
+          }
+        },
+
+        error => {
+          console.error("GPS error:", error);
+
+          detectBtn.disabled = false;
+          detectBtn.textContent = "📍 Share Current Location";
+
+          alert(
+            "Location permission was denied or unavailable. Please enter your location manually."
+          );
+
+          switchLocTab("manual");
+        },
+
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    // ============================================================
+    // BLOOD REQUEST SUBMISSION
+    // ============================================================
+
+    getElement("bloodForm").addEventListener(
+      "submit",
+      async event => {
+        event.preventDefault();
+
+        const token = getToken();
+        const message = getElement("requestMessage");
+        const button = getElement("submitButton");
+
+        message.className = "message";
+        message.textContent = "";
+
+        let locationValue =
+          getElement("location_text").value.trim();
+
+        if (
+          activeLocTab === "detect" &&
+          getElement("detected_address_review").value.trim()
+        ) {
+          locationValue =
+            getElement("detected_address_review").value.trim();
+        }
+
+        if (!locationValue) {
+          message.textContent =
+            "Please specify a hospital or delivery location.";
+
+          message.className = "message error show";
+          return;
+        }
+
+        if (activeLocTab === "manual") {
+          if (!getElement("state").value) {
+            message.textContent = "Please select a state.";
+            message.className = "message error show";
+            return;
+          }
+
+          if (!getElement("district").value) {
+            message.textContent = "Please select a district.";
+            message.className = "message error show";
+            return;
+          }
+        }
+
+        const payload = {
+          patient_name:
+            getElement("patient_name").value.trim(),
+
+          blood_group:
+            getElement("blood_group").value,
+
+          units:
+            parseInt(getElement("units").value, 10),
+
+          priority:
+            getElement("priority").value,
+
+          required_by:
+            getElement("required_by").value,
+
+          contact_phone:
+            getElement("contact_phone").value.trim(),
+
+          country:
+            getElement("country").value,
+
+          state:
+            activeLocTab === "manual"
+              ? getElement("state").value
+              : "",
+
+          city:
+            activeLocTab === "manual"
+              ? getElement("city").value
+              : "",
+
+          district:
+            activeLocTab === "manual"
+              ? getElement("district").value
+              : "",
+
+          hospital_id:
+            getElement("hospital_id").value || null,
+
+          hospital_name:
+            locationValue,
+
+          location:
+            locationValue,
+
+          latitude:
+            getElement("latitude").value || null,
+
+          longitude:
+            getElement("longitude").value || null,
+
+          notes:
+            getElement("notes").value.trim()
+        };
+
+        button.disabled = true;
+        button.textContent = "Submitting Clinical Request...";
+
+        try {
+          const response = await fetch(
+            "/request-blood",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+              },
+              body: JSON.stringify(payload)
+            }
+          );
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            message.textContent =
+              data.error || "Could not submit blood request.";
+
+            message.className = "message error show";
+            return;
+          }
+
+          const expansionInfo = data.expansion_message
+            ? `\nSearch Scope: ${(data.search_scope || "").toUpperCase()} (${data.expansion_message})`
+            : "";
+
+          message.textContent =
+            `✓ Request #REQ-${data.request_id} created successfully! Dispatched to ${data.donors_notified} eligible donors.${expansionInfo}`;
+
+          message.className = "message success show";
+
+          loadActiveAcceptances();
+
+        } catch (error) {
+          console.error("Request submission failed:", error);
+
+          message.textContent =
+            "Network error. Make sure RedPulse server is running.";
+
+          message.className = "message error show";
+
+        } finally {
+          button.disabled = false;
+          button.innerHTML = "<span>＋</span> Submit Blood Request";
+        }
+      }
+    );
+
+    // ============================================================
+    // ACTIVE ACCEPTED DONORS
+    // ============================================================
+
+    async function loadActiveAcceptances() {
+      const token = getToken();
+
+      if (!token) {
+        return;
+      }
+
+      const container =
+        getElement("acceptedDonorsContainer");
+
+      try {
+        const response = await fetch(
+          "/api/my-requests",
+          {
+            headers: {
+              "Authorization": "Bearer " + token
+            }
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || "Could not load accepted donors"
+          );
+        }
+
+        const activeDonors = [];
+
+        (data.requests || []).forEach(request => {
+          if (
+            request.accepted_donors &&
+            request.accepted_donors.length > 0
+          ) {
+            request.accepted_donors.forEach(donor => {
+              activeDonors.push({
+                ...donor,
+                request_id: request.id,
+                request_ref:
+                  request.reference || `#REQ-${request.id}`,
+                request_status: request.status
+              });
+            });
+          }
+        });
+
+        if (activeDonors.length === 0) {
+          container.innerHTML = `
+            <div style="text-align:center;padding:24px 10px;color:var(--muted);font-size:13px;">
+              No active accepted donor commitments at this moment.
+              <br>
+              Active acceptances will expose emergency contact details here.
+            </div>
+          `;
+
+          return;
+        }
+
+        let html = "";
+
+        activeDonors.forEach(donor => {
+          const isClosed =
+            donor.request_status === "completed" ||
+            donor.status === "completed" ||
+            donor.request_status === "cancelled";
+
+          const isMatched =
+            donor.request_status === "matched";
+
+          const phoneDisplay = isClosed
+            ? "Protected (Audit Only)"
+            : (donor.phone || "Not available");
+
+          const safePhone = String(donor.phone || "")
+            .replace(/[^\d+]/g, "");
+
+          const safeDonorName = escapeHTML(
+            donor.donor_name || "Verified Donor"
+          );
+
+          const safeBloodGroup = escapeHTML(
+            donor.blood_group || ""
+          );
+
+          const safeStatus = escapeHTML(
+            donor.status || "Accepted"
+          );
+
+          const safeRequestRef = escapeHTML(
+            donor.request_ref
+          );
+
+          html += `
+            <div class="donor-coord-card">
+
+              <div class="donor-coord-header">
+
+                <div>
+                  <strong style="font-size:14px;">
+                    ${safeDonorName}
+                  </strong>
+
+                  <div style="font-size:12px;color:var(--muted);">
+                    ${safeRequestRef} · Group:
+                    <strong>${safeBloodGroup}</strong>
+                  </div>
+                </div>
+
+                <span class="donor-coord-badge">
+                  ${safeStatus}
+                </span>
+
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+
+                <span style="font-size:12px;color:#475569;">
+                  Emergency Phone:
+                </span>
+
+                ${
+                  isClosed
+                    ? `<span style="font-size:12px;color:var(--muted);font-family:var(--font-mono);">${phoneDisplay}</span>`
+                    : `<a class="donor-phone-btn" href="tel:${safePhone}">📞 ${escapeHTML(phoneDisplay)}</a>`
+                }
+
+              </div>
+
+              ${
+                !isClosed && isMatched
+                  ? `
+                    <div style="margin-top:12px;">
+                      <a
+                        href="/live-tracking?request_id=${encodeURIComponent(donor.request_id)}"
+                        class="btn-sm"
+                        style="display:inline-block;"
+                      >
+                        📍 Track Assigned Donor
+                      </a>
+                    </div>
+                  `
+                  : ""
+              }
+
+            </div>
+          `;
+        });
+
+        container.innerHTML = html;
+
+      } catch (error) {
+        console.warn(
+          "Could not load accepted donors:",
+          error
+        );
+
+        container.innerHTML = `
+          <div style="color:var(--muted);padding:15px;">
+            Could not load accepted donor details. Please refresh the page.
+          </div>
+        `;
+      }
+    }
+
+    // ============================================================
+    // HTML ESCAPING
+    // ============================================================
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(
+        /[&<>"']/g,
+        character => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[character]
+      );
+    }
+  </script>
+
+</body>
+</html>
+

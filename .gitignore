@@ -1,0 +1,73 @@
+﻿# Secrets and environment
+.env
+.env.*
+!.env.example
+
+# Python environment and generated files
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# User data and uploads
+uploads/
+instance/
+
+# Database and notification backups
+*.sql
+*.sqlite
+*.db
+notification_*.json
+
+# Archives
+*.zip
+
+# Temporary and backup files
+*.bak
+*.backup
+*.pre_theme_backup
+*.before_*
+*~
+
+# IDE
+.vscode/
+
+# Logs
+*.log
+
+# Additional local backup copies
+*backup*
+*before_*
+*.pre_theme_backup
+
+# Duplicate service folder
+services - Copy/
+
+# Temporary verification scripts
+_syntax_check_*.js
+_ml_forecast_check.js
+
+# Local diagnostic scripts
+/fix_credentials.py
+/test_db.py
+/test_login_local.py
+/test_ml.py
+/test_my_donor.py
+/test_twilio_direct.py
+
+# Python compiled files
+*.pyc
+*.pyo
+__pycache__/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+dataset/donor_history.csv
+
+donor_dashboard_source.txt

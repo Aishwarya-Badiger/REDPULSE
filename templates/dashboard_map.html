@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- Early Theme Init Script to Eliminate FOUC -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('redpulse_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+    <meta charset="UTF-8">
+    <title>RedPulse Live Dashboard</title>
+
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+
+        body{
+            margin:0;
+            font-family:Arial,sans-serif;
+        }
+
+        h2{
+            margin:0;
+            padding:15px;
+            text-align:center;
+            background:#d32f2f;
+            color:white;
+        }
+
+        #map{
+            width:100%;
+            height:90vh;
+        }
+
+        #legend{
+            position:absolute;
+            top:80px;
+            right:20px;
+            background:white;
+            padding:12px;
+            border-radius:8px;
+            box-shadow:0 0 8px rgba(0,0,0,.3);
+            z-index:1000;
+            line-height:1.8;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div style="display:flex; justify-content:space-between; align-items:center; background:#d32f2f; padding:10px 20px;">
+      <h2 style="margin:0; padding:0; background:none;">RedPulse Live Dashboard</h2>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <button class="theme-toggle-btn" data-theme-toggle type="button" aria-label="Toggle theme">
+        <span class="theme-icon-wrap"></span>
+        <span class="theme-label">Theme</span>
+      </button>
+        <a href="/user-dashboard" style="color:white; font-weight:bold; text-decoration:none; font-size:13px; background:rgba(255,255,255,0.2); padding:6px 12px; border-radius:6px;">← Back</a>
+      </div>
+    </div>
+
+<div id="map"></div>
+
+<div id="legend">
+
+<b>Map Legend</b><br><br>
+
+🟢 Donor<br>
+🔴 Blood Request<br>
+🔵 Hospital<br>
+🟣 Blood Bank
+
+</div>
+
+<script>
+// =========================
+// Create Map
+// =========================
+
+const map = L.map("map").setView([15.8497,74.4977],12);
+
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        attribution:"© OpenStreetMap"
+    }
+).addTo(map);
+
+
+// =========================
+// Icons
+// =========================
+                    :root{
+                        --bg:#ffffff;
+                        --text:#111111;
+                        --header-bg:#d32f2f;
+                        --panel-bg:#ffffff;
+                        --panel-shadow:0 0 8px rgba(0,0,0,.3);
+                    }
+
+                    .dark-theme{
+                        --bg:#121212;
+                        --text:#e6e6e6;
+                        --header-bg:#b71c1c;
+                        --panel-bg:#1e1e1e;
+                        --panel-shadow:0 0 12px rgba(0,0,0,.6);
+                    }
+
+                    body{
+                        margin:0;
+                        font-family:Arial,sans-serif;
+                        background-color:var(--bg);
+                        color:var(--text);
+                    }
+
+                    h2{
+                        margin:0;
+                        padding:15px;
+                        text-align:center;
+                        background:var(--header-bg);
+                        color:white;
+                        position:relative;
+                    }
+
+                    #map{
+                        width:100%;
+                        height:90vh;
+                    }
+
+                    #legend{
+                        position:absolute;
+                        top:80px;
+                        right:20px;
+                        background:var(--panel-bg);
+                        padding:12px;
+                        border-radius:8px;
+                        box-shadow:var(--panel-shadow);
+                        z-index:1000;
+                        line-height:1.8;
+                        color:var(--text);
+                    }
+
+                    /* Theme toggle button */
+                    #theme-toggle{
+                        position:fixed;
+                        top:16px;
+                        right:16px;
+                        z-index:1100;
+                        background:transparent;
+                        border:2px solid rgba(255,255,255,0.9);
+                        color:white;
+                        padding:8px 10px;
+                        border-radius:6px;
+                        cursor:pointer;
+                        font-weight:bold;
+                    }
+
+                    body:not(.dark-theme) #theme-toggle{
+                        border-color:rgba(0,0,0,0.6);
+                        color:var(--text);
+                        background:rgba(255,255,255,0.85);
+                    }
+
+
+const donorIcon = L.icon({
+    iconUrl:"https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
+    shadowUrl:"https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+    iconSize:[25,41],
+    iconAnchor:[12,41]
+});
+
+const requestIcon = L.icon({
+    iconUrl:"https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+    shadowUrl:"https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+    iconSize:[25,41],
+    iconAnchor:[12,41]
+});
+
+const hospitalIcon = L.icon({
+    iconUrl:"https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
+    shadowUrl:"https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+    iconSize:[25,41],
+    iconAnchor:[12,41]
+});
+
+const bankIcon = L.icon({
+    iconUrl:"https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-violet.png",
+    shadowUrl:"https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+    iconSize:[25,41],
+    iconAnchor:[12,41]
+});
+
+
+// =========================
+// Store donor markers
+// =========================
+
+let donorMarkers = {};
+let routeLayer = null;
+let selectedRequest = null;
+
+
+// =========================
+// Load Donors
+// =========================
+
+fetch("/donor-locations")
+.then(res=>res.json())
+.then(donors=>{
+
+    console.log("Donors",donors);
+
+    donors.forEach(donor=>{
+
+    const marker = L.marker(
+    [donor.latitude, donor.longitude],
+    { icon: donorIcon }
+).addTo(map);
+
+marker.bindPopup(
+    "<b>" + donor.name + "</b><br>" +
+    donor.blood_group
+);
+
+// Click donor marker to draw route
+marker.on("click", function () {
+
+    if (!selectedRequest) {
+        alert("No blood request available.");
+        return;
+    }
+
+    drawRoute(
+        donor.latitude,
+        donor.longitude,
+        selectedRequest.latitude,
+        selectedRequest.longitude
+    );
+
+});
+
+donorMarkers[donor.id] = marker;
+
+    });
+
+});
+
+
+// =========================
+// Blood Requests
+// =========================
+fetch("/request-locations")
+.then(res => res.json())
+.then(requests => {
+
+    console.log("Requests", requests);
+
+    requests.forEach(req => {
+
+    const marker = L.marker(
+        [req.latitude, req.longitude],
+        {icon: requestIcon}
+    ).addTo(map);
+
+    marker.bindPopup(
+        "<b>Blood Request</b><br>" +
+        "Blood Group: " + req.blood_group + "<br>" +
+        "Priority: " + req.priority +
+        "<br><br><b>Click to Select</b>"
+    );
+
+    marker.on("click", function(){
+
+        selectedRequest = req;
+
+        alert("Selected Blood Request ID: " + req.id);
+
+    });
+
+});
+
+});
+
+
+// =========================
+// Hospitals
+// =========================
+
+fetch("/hospital-locations")
+.then(res=>res.json())
+.then(hospitals=>{
+
+    console.log("Hospitals",hospitals);
+
+    hospitals.forEach(hospital=>{
+
+        L.marker(
+            [hospital.latitude,hospital.longitude],
+            {icon:hospitalIcon}
+        )
+        .addTo(map)
+        .bindPopup(
+            "<b>Hospital</b><br>"+
+            hospital.name
+        );
+
+    });
+
+});
+
+
+// =========================
+// Blood Banks
+// =========================
+
+fetch("/blood-bank-locations")
+.then(res=>res.json())
+.then(banks=>{
+
+    console.log("Blood Banks",banks);
+
+    banks.forEach(bank=>{
+
+        L.marker(
+            [bank.latitude,bank.longitude],
+            {icon:bankIcon}
+        )
+        .addTo(map)
+        .bindPopup(
+            "<b>Blood Bank</b><br>"+
+            bank.name
+        );
+
+    });
+
+});
+
+
+// =========================
+// Socket.IO
+// =========================
+
+const socket = io();
+
+socket.on("connect",()=>{
+
+    console.log("✅ Socket Connected");
+
+});
+
+socket.on("location_updated",(data)=>{
+
+    console.log("Live Update",data);
+
+    if(donorMarkers[data.donor_id]){
+
+        donorMarkers[data.donor_id].setLatLng([
+            data.latitude,
+            data.longitude
+        ]);
+
+        donorMarkers[data.donor_id]
+        .getPopup()
+        .setContent(
+            "<b>Donor ID: "+data.donor_id+"</b><br>"+
+            "Live Location"
+        );
+
+        map.panTo([
+            data.latitude,
+            data.longitude
+        ]);
+
+    }
+
+});
+function drawRoute(startLat, startLng, endLat, endLng) {
+
+    fetch(
+        `/route?start_lat=${startLat}` +
+        `&start_lng=${startLng}` +
+        `&end_lat=${endLat}` +
+        `&end_lng=${endLng}`
+    )
+    .then(response => response.json())
+    .then(data => {
+
+        console.log(data);
+
+        if (data.error) {
+            alert(data.error);
+            return;
+        }
+
+        // Remove previous route
+        if (routeLayer) {
+            map.removeLayer(routeLayer);
+        }
+
+        // Draw new route
+        routeLayer = L.polyline(
+            data.coordinates,
+            {
+                color: "blue",
+                weight: 5
+            }
+        ).addTo(map);
+
+        // Zoom to route
+        map.fitBounds(routeLayer.getBounds());
+
+        // Show distance and ETA
+        alert(
+            "Distance: " + data.distance + " km\n" +
+            "ETA: " + data.duration + " mins"
+        );
+
+    })
+    .catch(error => {
+        console.error(error);
+        alert("Unable to fetch route.");
+    });
+
+}
+
+</script>
+
+</body>
+</html>

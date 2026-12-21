@@ -1,0 +1,1064 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101525">
+  <meta name="description" content="Sign in to REDPULSE, the AI-powered emergency blood donation network.">
+  <title>Sign In | REDPULSE</title>
+
+  <!-- Prevent theme flash -->
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("redpulse_theme");
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" ? "dark" : "light"
+        );
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js" defer></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* =====================================================
+       REDPULSE PREMIUM LOGIN DESIGN
+       Scoped styles - existing global theme remains intact
+    ===================================================== */
+
+    * {
+      box-sizing: border-box;
+    }
+
+    .login-page {
+      --login-red: #e52349;
+      --login-red-dark: #bd1738;
+      --login-red-soft: rgba(229, 35, 73, .09);
+      --login-bg: #f5f7fb;
+      --login-surface: #ffffff;
+      --login-text: #172033;
+      --login-secondary: #64748b;
+      --login-muted: #94a3b8;
+      --login-border: #e5e9f1;
+      --login-input: #f8fafc;
+      --login-shadow: 0 25px 80px rgba(15, 23, 42, .12);
+
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 8% 10%, rgba(229, 35, 73, .07), transparent 28%),
+        radial-gradient(circle at 92% 90%, rgba(30, 64, 175, .06), transparent 30%),
+        var(--login-bg);
+      color: var(--login-text);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      transition: background .25s ease, color .25s ease;
+    }
+
+    [data-theme="dark"] .login-page {
+      --login-bg: #090e1b;
+      --login-surface: #111827;
+      --login-text: #f1f5f9;
+      --login-secondary: #a5b4c8;
+      --login-muted: #8290a5;
+      --login-border: rgba(148, 163, 184, .17);
+      --login-input: #0c1424;
+      --login-shadow: 0 25px 80px rgba(0, 0, 0, .35);
+      --login-red-soft: rgba(229, 35, 73, .13);
+
+      background:
+        radial-gradient(circle at 8% 10%, rgba(229, 35, 73, .12), transparent 30%),
+        radial-gradient(circle at 90% 85%, rgba(30, 64, 175, .12), transparent 30%),
+        var(--login-bg);
+    }
+
+    .login-layout {
+      width: min(1120px, 100%);
+      min-height: 690px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      border: 1px solid var(--login-border);
+      border-radius: 28px;
+      background: var(--login-surface);
+      box-shadow: var(--login-shadow);
+      position: relative;
+      isolation: isolate;
+    }
+
+    /* LEFT BRAND PANEL */
+
+    .welcome-panel {
+      position: relative;
+      overflow: hidden;
+      padding: 42px 42px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #ffffff;
+      background:
+        radial-gradient(circle at 90% 15%, rgba(255,255,255,.12), transparent 25%),
+        radial-gradient(circle at 10% 90%, rgba(255,255,255,.08), transparent 30%),
+        linear-gradient(145deg, #111a30 0%, #17233d 55%, #25152c 100%);
+    }
+
+    .welcome-panel::before {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      right: -190px;
+      top: 180px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.09);
+      box-shadow:
+        0 0 0 35px rgba(255,255,255,.025),
+        0 0 0 75px rgba(255,255,255,.02);
+      pointer-events: none;
+    }
+
+    .welcome-panel::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      left: -170px;
+      bottom: -120px;
+      border-radius: 50%;
+      background: rgba(229,35,73,.22);
+      filter: blur(60px);
+      pointer-events: none;
+    }
+
+    .brand-row,
+    .welcome-copy,
+    .trust-note {
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #ffffff;
+    }
+
+    .brand-mark {
+      width: 49px;
+      height: 49px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #fb4565, #c41439);
+      border: 1px solid rgba(255,255,255,.25);
+      box-shadow: 0 8px 24px rgba(229,35,73,.32);
+      font-size: 27px;
+      color: #fff;
+    }
+
+    .brand-name {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -1.1px;
+    }
+
+    .theme-toggle-btn {
+      min-height: 39px;
+      padding: 0 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 30px;
+      background: rgba(255,255,255,.10);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      background: rgba(255,255,255,.2);
+      border-color: rgba(255,255,255,.5);
+    }
+
+    .theme-icon {
+      width: 15px;
+      height: 15px;
+      vertical-align: middle;
+    }
+
+    .welcome-copy {
+      max-width: 450px;
+      margin: 65px 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #ff9cad;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.7px;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fb4565;
+      box-shadow: 0 0 12px rgba(251,69,101,.8);
+    }
+
+    .welcome-copy h1 {
+      margin: 24px 0 17px;
+      color: #ffffff;
+      font-size: clamp(34px, 4vw, 49px);
+      line-height: 1.16;
+      letter-spacing: -2.2px;
+      font-weight: 800;
+    }
+
+    .welcome-copy h1 span {
+      color: #fb4969;
+    }
+
+    .welcome-copy p {
+      max-width: 405px;
+      margin: 0;
+      color: #c4cede;
+      font-size: 14px;
+      line-height: 1.9;
+      font-weight: 400;
+    }
+
+    .welcome-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 30px;
+    }
+
+    .welcome-feature {
+      padding: 9px 12px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 9px;
+      background: rgba(255,255,255,.06);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .trust-note {
+      padding-top: 22px;
+      border-top: 1px solid rgba(255,255,255,.13);
+      color: #aebbd0;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    /* RIGHT FORM PANEL */
+
+    .form-panel {
+      padding: 48px 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--login-surface);
+      min-width: 0;
+    }
+
+    .form-header {
+      margin-bottom: 31px;
+    }
+
+    .form-kicker {
+      margin-bottom: 10px;
+      color: var(--login-red);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .form-panel h2 {
+      margin: 0;
+      color: var(--login-text);
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--login-secondary);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .field {
+      margin-bottom: 21px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 9px;
+      color: var(--login-text);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field input {
+      width: 100%;
+      min-height: 51px;
+      padding: 13px 15px;
+      border: 1px solid var(--login-border);
+      border-radius: 11px;
+      outline: none;
+      background: var(--login-input);
+      color: var(--login-text);
+      font-family: inherit;
+      font-size: 13px;
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+    .field input::placeholder {
+      color: var(--login-muted);
+    }
+
+    .field input:focus {
+      border-color: var(--login-red);
+      background: var(--login-surface);
+      box-shadow: 0 0 0 4px var(--login-red-soft);
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input {
+      padding-right: 75px;
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 7px 9px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--login-red);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-password:hover {
+      background: var(--login-red-soft);
+    }
+
+    .mfa-field {
+      display: none;
+      margin-top: 14px;
+      padding: 15px;
+      border: 1px solid var(--login-border);
+      border-radius: 12px;
+      background: var(--login-input);
+    }
+
+    .mfa-field label {
+      color: var(--login-text);
+      font-weight: 700;
+    }
+
+    .mfa-field input {
+      margin-top: 7px;
+    }
+
+    .mfa-hint {
+      margin-top: 8px;
+      color: var(--login-secondary);
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    .submit-btn {
+      width: 100%;
+      min-height: 53px;
+      margin-top: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(110deg, #ed3657, #c7163b);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 9px 22px rgba(197,22,59,.22);
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 13px 27px rgba(197,22,59,.3);
+      filter: brightness(1.04);
+    }
+
+    .submit-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .submit-btn:disabled {
+      opacity: .7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-spinner {
+      width: 17px;
+      height: 17px;
+      border: 2px solid rgba(255,255,255,.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .message {
+      display: none;
+      margin-top: 15px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .message.error {
+      background: #fff1f2;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+    }
+
+    .message.success {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .message.info {
+      background: var(--login-red-soft);
+      color: var(--login-text);
+      border: 1px solid var(--login-border);
+    }
+
+    [data-theme="dark"] .message.error {
+      background: rgba(190,18,60,.15);
+      color: #fda4af;
+      border-color: rgba(251,113,133,.25);
+    }
+
+    [data-theme="dark"] .message.success {
+      background: rgba(4,120,87,.15);
+      color: #6ee7b7;
+      border-color: rgba(52,211,153,.25);
+    }
+
+    .demo-creds-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      color: var(--login-text);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .demo-creds-title .demo-key {
+      color: var(--login-red);
+      font-size: 15px;
+    }
+
+    .demo-creds-title code {
+      color: var(--login-red);
+      font-size: 10px;
+    }
+
+    .demo-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .demo-btn {
+      padding: 7px 11px;
+      border: 1px solid var(--login-border);
+      border-radius: 7px;
+      background: var(--login-surface);
+      color: var(--login-secondary);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .demo-btn:hover {
+      border-color: var(--login-red);
+      background: var(--login-red-soft);
+      color: var(--login-red);
+    }
+
+    /* FOOTER LINKS */
+
+    .register-link {
+      margin-top: 24px;
+      text-align: center;
+      color: var(--login-secondary);
+      font-size: 12px;
+    }
+
+    .register-link a {
+      color: var(--login-red);
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .register-link a:hover {
+      text-decoration: underline;
+    }
+
+    .fine-print {
+      margin-top: 23px;
+      text-align: center;
+      color: var(--login-muted);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    /* ACCESSIBILITY */
+
+    .login-page button:focus-visible,
+    .login-page a:focus-visible,
+    .login-page input:focus-visible {
+      outline: 3px solid rgba(229,35,73,.35);
+      outline-offset: 3px;
+    }
+
+    /* RESPONSIVE */
+
+    @media (max-width: 900px) {
+      .login-page {
+        padding: 22px;
+      }
+
+      .login-layout {
+        width: min(650px, 100%);
+        grid-template-columns: 1fr;
+      }
+
+      .welcome-panel {
+        min-height: 320px;
+        padding: 30px;
+      }
+
+      .welcome-copy {
+        margin: 38px 0 25px;
+      }
+
+      .welcome-copy h1 {
+        font-size: 37px;
+      }
+
+      .trust-note {
+        display: none;
+      }
+
+      .form-panel {
+        padding: 38px 40px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .login-page {
+        display: block;
+        padding: 12px;
+      }
+
+      .login-layout {
+        border-radius: 19px;
+      }
+
+      .welcome-panel {
+        min-height: 265px;
+        padding: 23px 21px;
+      }
+
+      .brand-mark {
+        width: 41px;
+        height: 41px;
+        font-size: 22px;
+      }
+
+      .brand-name {
+        font-size: 21px;
+      }
+
+      .theme-toggle-btn {
+        padding: 0 10px;
+        font-size: 10px;
+      }
+
+      .welcome-copy {
+        margin: 29px 0 5px;
+      }
+
+      .welcome-copy h1 {
+        margin: 13px 0 10px;
+        font-size: 31px;
+        letter-spacing: -1.4px;
+      }
+
+      .welcome-copy p {
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .welcome-features {
+        margin-top: 15px;
+        gap: 6px;
+      }
+
+      .welcome-feature {
+        padding: 7px 9px;
+        font-size: 9px;
+      }
+
+      .form-panel {
+        padding: 30px 22px;
+      }
+
+      .form-header {
+        margin-bottom: 24px;
+      }
+
+      .form-panel h2 {
+        font-size: 29px;
+      }
+
+      .demo-creds-box {
+        padding: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+
+/* =====================================================
+   REDPULSE LOGIN — HEADING CONTRAST FIX
+   Prevent global theme styles from overriding branding
+===================================================== */
+
+.login-page .welcome-panel .welcome-copy h1 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.login-page .welcome-panel .welcome-copy h1 span {
+  color: #fb4969 !important;
+  -webkit-text-fill-color: #fb4969 !important;
+}
+
+/* Keep welcome paragraph readable */
+.login-page .welcome-panel .welcome-copy p {
+  color: #c4cede !important;
+}
+
+/* Preserve the pink eyebrow */
+.login-page .welcome-panel .eyebrow {
+  color: #ff9cad !important;
+}
+
+/* Keep branding visible in both themes */
+.login-page .welcome-panel .brand-name {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+  </style>
+</head>
+
+<body class="login-page">
+
+  <main class="login-layout">
+
+    <!-- LEFT: BRANDING PANEL -->
+    <section class="welcome-panel">
+
+      <div class="brand-row">
+        <a href="/" class="brand" aria-label="REDPULSE home">
+          <div class="brand-mark" aria-hidden="true">♥</div>
+          <span class="brand-name">REDPULSE</span>
+        </a>
+
+        <button
+          class="theme-toggle-btn"
+          data-theme-toggle
+          type="button"
+          aria-label="Toggle theme"
+        >
+          <span class="theme-icon-wrap"></span>
+          <span class="theme-label">Theme</span>
+        </button>
+      </div>
+
+      <div class="welcome-copy">
+
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          Every drop matters
+        </div>
+
+        <h1>
+          Welcome back.<br>
+          Let's <span>save lives.</span>
+        </h1>
+
+        <p>
+          Sign in to manage blood requests, connect with verified donors,
+          and track emergency dispatch in real time.
+        </p>
+
+        <div class="welcome-features">
+          <span class="welcome-feature">♥ Verified Donors</span>
+          <span class="welcome-feature">⚡ Smart Dispatch</span>
+          <span class="welcome-feature">✓ Secure Access</span>
+        </div>
+
+      </div>
+
+      <div class="trust-note">
+        Biological Compatibility · 90-Day Donor Rest · Instant Dispatch
+      </div>
+
+    </section>
+
+    <!-- RIGHT: LOGIN FORM -->
+    <section class="form-panel">
+
+      <div class="form-header">
+        <div class="form-kicker">Welcome to REDPULSE</div>
+        <h2>Sign in</h2>
+        <p class="subtitle">
+          Enter your credentials to access your dashboard.
+        </p>
+      </div>
+
+      <form id="loginForm" novalidate>
+
+        <div class="field">
+          <label for="email">Email address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            placeholder="you@example.com"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+
+          <div class="password-wrap">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              required
+            >
+
+            <button
+              class="toggle-password"
+              id="togglePassword"
+              type="button"
+              aria-label="Show password"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <!-- TWO-FACTOR AUTHENTICATION -->
+        <div class="field mfa-field" id="mfaField">
+          <label for="mfaCode">
+            🔐 Two-Factor Authentication (2FA)
+          </label>
+
+          <input
+            id="mfaCode"
+            name="mfaCode"
+            type="text"
+            autocomplete="one-time-code"
+            placeholder="Enter 6-digit TOTP or Recovery Code"
+          >
+
+          <div class="mfa-hint">
+            Enter the code from your authenticator app or an unused
+            backup recovery code.
+          </div>
+        </div>
+
+        <button class="submit-btn" id="loginButton" type="submit">
+          <span>Sign in securely →</span>
+        </button>
+
+        <div
+          class="message"
+          id="loginMessage"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+      </form>
+
+      <div class="register-link">
+        Don't have an account? <a href="/register">Create an account</a>
+      </div>
+
+  <!-- =====================================================
+       EXISTING LOGIN FUNCTIONALITY
+       Authentication logic and routes preserved
+  ====================================================== -->
+
+  <script>
+
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginButton");
+    const loginMessage = document.getElementById("loginMessage");
+    const passwordInput = document.getElementById("password");
+    const togglePassword = document.getElementById("togglePassword");
+    const mfaField = document.getElementById("mfaField");
+    const mfaCodeInput = document.getElementById("mfaCode");
+
+    let isSubmitting = false;
+
+    function showMessage(text, type) {
+      loginMessage.textContent = text;
+      loginMessage.className = "message show " + type;
+    }
+
+    togglePassword.addEventListener("click", () => {
+      const showing = passwordInput.type === "text";
+
+      passwordInput.type = showing ? "password" : "text";
+      togglePassword.textContent = showing ? "Show" : "Hide";
+
+      togglePassword.setAttribute(
+        "aria-label",
+        showing ? "Show password" : "Hide password"
+      );
+    });
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (isSubmitting) return;
+
+      const email = document.getElementById("email").value.trim();
+      const password = passwordInput.value;
+      const mfaCode = mfaCodeInput
+        ? mfaCodeInput.value.trim()
+        : "";
+
+      if (!email || !password) {
+        showMessage(
+          "Please enter your email and password.",
+          "error"
+        );
+        return;
+      }
+
+      isSubmitting = true;
+      loginButton.disabled = true;
+
+      loginButton.innerHTML =
+        `<span class="btn-spinner" aria-hidden="true"></span>
+         <span>${mfaField.style.display !== "none"
+           ? "Verifying 2FA…"
+           : "Signing in…"}</span>`;
+
+      showMessage("Checking credentials…", "info");
+
+      try {
+        const payload = {
+          email: email,
+          password: password
+        };
+
+        if (mfaCode) {
+          payload.mfa_code = mfaCode;
+        }
+
+        const response = await fetch("/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (response.ok && data.mfa_required) {
+          mfaField.style.display = "block";
+          mfaCodeInput.focus();
+
+          loginButton.innerHTML =
+            "<span>Confirm & Authenticate 2FA →</span>";
+
+          showMessage(
+            "Two-factor authentication required. Enter your 6-digit code.",
+            "info"
+          );
+
+          isSubmitting = false;
+          loginButton.disabled = false;
+          return;
+        }
+
+        if (!response.ok) {
+          const errorMsg =
+            data.error ||
+            "Invalid email or password. Please try again.";
+
+          showMessage(errorMsg, "error");
+
+          isSubmitting = false;
+          loginButton.disabled = false;
+          loginButton.innerHTML =
+            "<span>Sign in securely →</span>";
+
+          return;
+        }
+
+        const token = data.access_token || data.token;
+
+        if (!token) {
+          showMessage(
+            "Login response did not contain an authentication token.",
+            "error"
+          );
+
+          isSubmitting = false;
+          loginButton.disabled = false;
+          loginButton.innerHTML =
+            "<span>Sign in securely →</span>";
+
+          return;
+        }
+
+        localStorage.setItem("access_token", token);
+        localStorage.setItem("token", token);
+        localStorage.setItem(
+          "user_role",
+          (data.role || "user").toLowerCase()
+        );
+        localStorage.setItem(
+          "role",
+          (data.role || "user").toLowerCase()
+        );
+        localStorage.removeItem("accessToken");
+
+        showMessage(
+          "Login successful! Opening your dashboard…",
+          "success"
+        );
+
+        const dashboards = {
+          donor: "/donor-dashboard",
+          hospital: "/hospital-dashboard",
+          blood_bank: "/blood-bank-dashboard",
+          admin: "/admin/dashboard",
+          user: "/user-dashboard"
+        };
+
+        const targetDashboard =
+          dashboards[data.role] || "/user-dashboard";
+
+        window.location.assign(targetDashboard);
+
+      } catch (error) {
+        console.error("Login request failed:", error);
+
+        showMessage(
+          "Could not connect to RedPulse. Make sure the server is running.",
+          "error"
+        );
+
+        isSubmitting = false;
+        loginButton.disabled = false;
+        loginButton.innerHTML =
+          "<span>Sign in securely →</span>";
+      }
+    });
+  </script>
+
+</body>
+</html>
